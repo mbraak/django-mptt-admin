@@ -1,6 +1,6 @@
 # Changelog
 
-**development**
+**3.1.2** (November 28 2026)
 
 - Fix: include the app label in the key for the saved tree state. Models with the same name in different apps no longer share their saved state. The saved state (open and selected nodes) is reset once after upgrading.
 - Fix: preserve the active filters correctly in the URLs of the tree nodes. Returning to the tree after editing a node now keeps the filter.
