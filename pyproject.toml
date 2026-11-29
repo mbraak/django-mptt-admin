@@ -55,7 +55,7 @@ ci = [
     "ruff==0.17.5",
 ]
 docs = [
-    "mkdocs-materialx==10.2.2",
+    "mkdocs-materialx==10.2.3",
     "properdocs==1.6.7",
 ]
 # Installed by default with `uv sync`
