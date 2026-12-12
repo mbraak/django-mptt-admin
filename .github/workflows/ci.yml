@@ -148,6 +148,11 @@ jobs:
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Run django check
         run: python example_project/manage.py check
+      - name: Collect static files
+        # The example project uses ManifestStaticFilesStorage, so the views need the
+        # collected files. The built JavaScript is committed, so no build is needed.
+        run: python manage.py collectstatic --no-input
+        working-directory: example_project
       - name: Test
         run: python example_project/manage.py test --parallel auto django_mptt_example --exclude-tag live
         env:
