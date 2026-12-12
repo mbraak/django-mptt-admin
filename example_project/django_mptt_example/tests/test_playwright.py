@@ -183,7 +183,7 @@ class PlaywrightCountryCodeAdminTestCase(BasePlaywrightTestCase):
 
 
 # Test the CountryCodeAdmin
-# * Test the item_label_field_name feature with html
+# * Test the item_label_field_name feature with HTML
 @override_settings(DJANGO_TESTING=True)
 class PlaywrightCountryCodeAndNameAdminTestCase(BasePlaywrightTestCase):
     fixtures = ["countries.json"]

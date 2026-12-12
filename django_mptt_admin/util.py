@@ -2,7 +2,7 @@ def serialize_id(pk):
     if isinstance(pk, (int, str)):
         return pk
     else:
-        # Nb. special case for uuid field
+        # NB. special case for UUID field
         return str(pk)
 
 
@@ -17,8 +17,8 @@ def get_tree_from_queryset(queryset, on_create_node=None, max_level=None, item_l
     tree = []
 
     # Dict of all nodes; used for building the tree
-    # - key is node id
-    # - value is node info (label, id)
+    # - key is node ID
+    # - value is node info (label, ID)
     node_dict = {}
 
     # The lowest level of the tree; used for building the tree
@@ -52,7 +52,7 @@ def get_tree_from_queryset(queryset, on_create_node=None, max_level=None, item_l
             tree.append(node_info)
         else:
             # NB: use instance's local value for parent attribute - consistent values
-            # for uuid
+            # for UUID
             parent_field = instance._meta.get_field(instance._mptt_meta.parent_attr)
             parent_attname = parent_field.get_attname()
             parent_id = getattr(instance, parent_attname)

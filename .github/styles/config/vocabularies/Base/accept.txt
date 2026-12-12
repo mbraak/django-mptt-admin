@@ -1,5 +1,8 @@
 (?i)autoescape
+ARIA
 codecov
+ID
+MIME
 collectstatic
 contextmenu
 djangojs

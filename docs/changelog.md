@@ -14,7 +14,7 @@
 
 - Accessibility improvements:
   - Add screen reader titles to buttons.
-  - Add aria-label to the tree.
+  - Add `aria-label` to the tree.
   - Support reduced motion.
   - Make the toggle button larger.
   - Hide the toggle button for screen readers.
@@ -25,7 +25,7 @@
 
 - Make rendering faster by using templates.
 - Make rendering faster by only rendering visible nodes.
-- Add aria role to loading spinner so it is recognized by screen readers.
+- Add ARIA role to loading spinner so it is recognized by screen readers.
 - Add missing 'view' translation.
 
 **3.0.0** (September 11 2026)
@@ -298,7 +298,7 @@
 **0.1.9** (July 12 2014)
 
 - Issue 25: update jqtree to 0.21.0
-- Issue 28: fixing problems related to working with model's pk-field, named other than "id" (thanks to Igor Gai)
+- Issue 28: fixing problems related to working with model's pk-field, named other than `id` (thanks to Igor Gai)
 - Issue 29: fix path to spinner.gif (thanks to Igor Gai)
 
 **0.1.8** (February 2 2014)
@@ -309,7 +309,7 @@
 
 **0.1.7** (January 3 2014)
 
-- Issue 16: moving a node fails if the node id is a UUID
+- Issue 16: moving a node fails if the node ID is a UUID
 
 **0.1.6** (October 10 2013)
 
@@ -322,7 +322,7 @@
 
 **0.1.4** (August 8 2013)
 
-- Issue 5: Support for UUID ids
+- Issue 5: Support for UUID IDs
 
 **0.1.3** (May 2 2013)
 

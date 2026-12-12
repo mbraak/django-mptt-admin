@@ -20,7 +20,7 @@ class Country(MPTTModel):
     def code_or_name(self):
         return self.code or self.name
 
-    # Return the code and the name. Contains html.
+    # Return the code and the name. Contains HTML.
     # * Return only the name for continents.
     @property
     def html_code_and_name(self):
