@@ -2,7 +2,7 @@
 
 **`tree_animation_speed`**
 
-The speed of the open/close animation in milliseconds. The default is 200 milliseconds.
+The speed of the open and close animation in milliseconds. The default is 200 milliseconds.
 
 **`tree_auto_open`**
 
@@ -12,7 +12,7 @@ Values:
 
 - **True**: open all nodes automatically
 - **False**: do not open any node automatically
-- **integer**: open automatically until this level
+- **Integer**: open automatically until this level
 
 **`tree_load_on_demand`**
 
@@ -20,7 +20,7 @@ Load on demand (True / False / level). Default is True.
 
 - **True**: load nodes on demand
 - **False**: do not load nodes on demand
-- **int**: load nodes on demand until this level
+- **Integer**: load nodes on demand until this level
 
 **`autoescape`**
 
@@ -74,7 +74,7 @@ Define which field of the model should be the label for tree items.
 
 Possible values are:
 
-- string: name of the model field or model property method to use as tree items label
+- String: name of the model field or model property method to use as tree items label
 - None (default): the string representation of the model is used as the tree item label
 
 Example:
