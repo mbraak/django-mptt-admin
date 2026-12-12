@@ -31,10 +31,10 @@ The release requires a trusted publisher setup on pypi.org.
    ```
 
 4. If support for a Django or Python version was added or dropped, also update:
-   - the classifiers in `pyproject.toml`
-   - the supported versions in `docs/index.md`
-   - the Django matrix in `.github/workflows/ci.yml` and `tox.ini`
-   - the `django` dependency group in `pyproject.toml` (the version used for
+   - The classifiers in `pyproject.toml`
+   - The supported versions in `docs/index.md`
+   - The Django matrix in `.github/workflows/ci.yml` and `tox.ini`
+   - The `django` dependency group in `pyproject.toml` (the version used for
      local development), followed by `uv lock`
 5. Commit (including `uv.lock`) and push to `master`, and wait for CI to pass.
 6. Tag the commit and push the tag. The tag must be exactly the version
