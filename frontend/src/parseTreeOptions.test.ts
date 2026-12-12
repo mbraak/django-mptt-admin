@@ -111,7 +111,7 @@ describe("autoEscape", () => {
 });
 
 describe("csrfCookieName", () => {
-    // an empty attribute means that the csrf token is not in a cookie
+    // an empty attribute means that the CSRF token is not in a cookie
     // (Django's CSRF_USE_SESSIONS), so it must not fall back to the default
     test("keeps an empty attribute empty", () => {
         const treeElement = createTreeElement({ "data-csrf-cookie-name": "" });
@@ -196,7 +196,7 @@ describe("mouseDelay", () => {
 
 describe("rtl", () => {
     // the template renders the attribute without a value, so its presence
-    // is what enables rtl
+    // is what enables RTL
     test.each([
         ["1", true],
         ["", true],

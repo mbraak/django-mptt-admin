@@ -142,7 +142,7 @@ class DjangoMpttAdminMixin:
                 cacheable=True,
             )
 
-        # prepend new urls to existing urls
+        # prepend new URLs to existing URLs
         return [
             create_url(r"^(.+)/move/$", "move", self.move_view),
             create_url(r"^tree_json/$", "tree_json", self.tree_json_view),

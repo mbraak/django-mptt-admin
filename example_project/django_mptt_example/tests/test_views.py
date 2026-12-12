@@ -149,7 +149,7 @@ class FilterTestCase(BaseViewTestCase):
 
     def test_tree_params_are_not_preserved_filters(self):
         # The 'node' and '_' (cache buster) parameters of a load-on-demand request
-        # are not filters, so they are not added to the urls of the nodes
+        # are not filters, so they are not added to the URLs of the nodes
         europe = Country.objects.get(name="Europe")
 
         json_data = self.app.get(f"/django_mptt_example/country/tree_json/?node={europe.id}&_=123").json
@@ -330,7 +330,7 @@ class TreeOptionsTestCase(BaseViewTestCase):
 
 
 class MoveViewErrorsTestCase(BaseViewTestCase):
-    # The move requests in these tests don't need a csrf token
+    # The move requests in these tests don't need a CSRF token
     csrf_checks = False
 
     def move_url(self):
@@ -368,7 +368,7 @@ class CsrfCookieNameTestCase(BaseViewTestCase):
 
     @override_settings(CSRF_USE_SESSIONS=True)
     def test_csrf_use_sessions(self):
-        # The csrf token is stored in the session, so there is no cookie
+        # The CSRF token is stored in the session, so there is no cookie
         self.assertEqual(self.get_csrf_cookie_name_attribute(), "")
 
 

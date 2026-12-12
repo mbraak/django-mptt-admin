@@ -893,7 +893,7 @@ describe("tree.move event", () => {
     });
 
     test("sets the csrf cookie with a hidden csrf input when csrfCookieName is empty", async () => {
-        // With CSRF_USE_SESSIONS, the csrf cookie name is empty and there may be no
+        // With CSRF_USE_SESSIONS, the CSRF cookie name is empty and there may be no
         // cookies at all, because the session cookie is HttpOnly
         for (const cookie of document.cookie.split("; ")) {
             const name = cookie.split("=")[0] ?? "";
@@ -1081,7 +1081,7 @@ describe("edge cases", () => {
         dispatchTreeEvent(treeElement, "tree.loading_data", { node: { id: 5 } });
         dispatchTreeEvent(treeElement, "tree.loaded_data", { node: { id: 5 } });
 
-        // A node without an id: the spinner can't be found again
+        // A node without an ID: the spinner can't be found again
         const africaElement = getNodeElement("Africa");
         dispatchTreeEvent(treeElement, "tree.loading_data", {
             node: { element: africaElement },

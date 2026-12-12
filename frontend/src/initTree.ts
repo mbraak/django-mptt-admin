@@ -61,7 +61,7 @@ function initTree(
             ? gettext("Edit %s")
             : gettext("View %s");
 
-        // Use the rendered text, so the label doesn't contain html when autoEscape is false
+        // Use the rendered text, so the label doesn't contain HTML when autoEscape is false
         const nodeName = titleElement.textContent;
 
         const editElement = document.createElement("a");
@@ -164,7 +164,7 @@ function initTree(
         void fetch(info.movedNode.move_url as string, {
             body,
             headers: {
-                // Set Django csrf token
+                // Set Django CSRF token
                 "X-CSRFToken": getCsrfToken(),
             },
             method: "POST",

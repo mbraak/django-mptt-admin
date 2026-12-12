@@ -47,7 +47,7 @@ class CountryCodeAdmin(CountryAdmin):
     item_label_field_name = "code_or_name"
 
 
-# Display a title with html
+# Display a title with HTML
 class CountryWithHtmlAdmin(CountryAdmin):
     autoescape = False
     item_label_field_name = "html_code_and_name"
