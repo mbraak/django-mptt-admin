@@ -110,3 +110,47 @@ jobs:
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           verbose: true
+
+  # The oldest supported Python and Django versions. The dev and django dependency
+  # groups need Python 3.12+, so only the test group is installed. The Playwright
+  # tests mainly test the JavaScript, so they only run in runner-job.
+  oldest-python:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.10"
+      - name: Install python packages
+        run: |
+          uv sync --locked --no-default-groups --group test
+          uv pip install "django==5.2.20"
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Run django check
+        run: python example_project/manage.py check
+      - name: Test
+        run: python example_project/manage.py test --parallel auto django_mptt_example --exclude-tag live
+        env:
+          POSTGRES_HOST: localhost
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_PORT: 5432
