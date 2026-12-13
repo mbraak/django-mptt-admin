@@ -42,7 +42,7 @@ test = [
     "django-mptt==0.20.0",
     "django-webtest==1.9.15",
     "lxml==6.2.0",
-    "playwright==1.65.2",
+    "playwright==1.65.3",
     "psycopg==3.3.9",
     "pyquery==2.1.0",
     "tblib==3.2.2",
