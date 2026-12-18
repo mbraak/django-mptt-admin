@@ -2,3 +2,5 @@ overrides:
   "@istanbuljs/load-nyc-config>js-yaml": ^4.1.0
   glob@>=9.0.0 <=14.0.1: ^14.0.2
   minimatch@>=7.0.0 <11.0.1: ^11.0.1
+  semver@>=6.0.0 <6.3.2: ^6.3.2
+  semver@>=7.0.0 <7.8.6: ^7.8.6
