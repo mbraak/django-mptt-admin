@@ -4634,7 +4634,7 @@ function initTree(treeElement, {
     const editCaption = hasChangePermission ? gettext("edit") : gettext("view");
     const editLabel = hasChangePermission ? gettext("Edit %s") : gettext("View %s");
 
-    // Use the rendered text, so the label doesn't contain html when autoEscape is false
+    // Use the rendered text, so the label doesn't contain HTML when autoEscape is false
     const nodeName = titleElement.textContent;
     const editElement = document.createElement("a");
     editElement.className = "edit";
@@ -4706,7 +4706,7 @@ function initTree(treeElement, {
     void fetch(info.movedNode.move_url, {
       body,
       headers: {
-        // Set Django csrf token
+        // Set Django CSRF token
         "X-CSRFToken": getCsrfToken()
       },
       method: "POST"
