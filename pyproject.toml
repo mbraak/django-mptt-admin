@@ -43,7 +43,7 @@ test = [
     "django-webtest==1.9.15",
     "lxml==6.2.1",
     "playwright==1.66.0",
-    "psycopg==3.3.9",
+    "psycopg==3.3.10",
     "pyquery==2.1.0",
     "tblib==3.2.2",
     "waitress==3.0.2",
