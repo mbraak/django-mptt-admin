@@ -540,7 +540,7 @@ dev = [
     { name = "cssselect", marker = "python_full_version >= '3.12'", specifier = "==1.5.0" },
     { name = "django", marker = "python_full_version >= '3.12'", specifier = ">=6.1,<6.2" },
     { name = "django-mptt", marker = "python_full_version >= '3.12'", specifier = "==0.20.0" },
-    { name = "django-webtest", marker = "python_full_version >= '3.12'", specifier = "==1.9.15" },
+    { name = "django-webtest", marker = "python_full_version >= '3.12'", specifier = "==1.9.16" },
     { name = "lxml", marker = "python_full_version >= '3.12'", specifier = "==6.2.1" },
     { name = "playwright", marker = "python_full_version >= '3.12'", specifier = "==1.66.0" },
     { name = "psycopg", marker = "python_full_version >= '3.12'", specifier = "==3.3.10" },
@@ -560,7 +560,7 @@ test = [
     { name = "beautifulsoup4", specifier = "==4.15.0" },
     { name = "cssselect", specifier = "==1.5.0" },
     { name = "django-mptt", specifier = "==0.20.0" },
-    { name = "django-webtest", specifier = "==1.9.15" },
+    { name = "django-webtest", specifier = "==1.9.16" },
     { name = "lxml", specifier = "==6.2.1" },
     { name = "playwright", specifier = "==1.66.0" },
     { name = "psycopg", specifier = "==3.3.10" },
@@ -573,14 +573,14 @@ test = [
 
 [[package]]
 name = "django-webtest"
-version = "1.9.15"
+version = "1.9.16"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "webtest" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/21/60/1a245bbc85fd6858bf0a3b8a7a4a05233bc2ff4afd48dcb8a395a5ed11ed/django_webtest-1.9.15.tar.gz", hash = "sha256:154bd234df491c466cacec9b79b8af6774223828501a452d30f825343d0f486b", size = 29152, upload-time = "2026-10-10T14:43:56.45Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/86/4c/0136a235bcc37c0de9d88c84f4952cf0830514744fc9040d1d532d19146f/django_webtest-1.9.16.tar.gz", hash = "sha256:1dd26c796433ecf61bbc6418e262241cc52e241fb74afb946dadaf4523e94943", size = 29206, upload-time = "2026-12-09T13:41:12.943Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/24/91/ef9223a3195f8ffe8d8ffd46dc205beba469026ab87c136d057998b3ae1f/django_webtest-1.9.15-py3-none-any.whl", hash = "sha256:28bfc40def80db9d72ff75aa3ee9b77044f5d0f23d063707671cd67139f86f31", size = 16817, upload-time = "2026-10-10T14:43:54.844Z" },
+    { url = "https://files.pythonhosted.org/packages/ec/fa/bfbf8be97d4f8d7784a921c616c7962f8aefdcdfa47daeb6ad681407e735/django_webtest-1.9.16-py3-none-any.whl", hash = "sha256:274bd33e9e1415a1a639495de8659faefdcc69d26a54b67fed7c30be97b2ede3", size = 16836, upload-time = "2026-12-09T13:41:11.767Z" },
 ]
 
 [[package]]
