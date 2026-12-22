@@ -1,7 +1,28 @@
-from typing import Any
+from collections.abc import Callable
+from typing import Any, TypedDict, cast
+
+from django.db.models import Model, QuerySet
 
 
-def serialize_id(pk):
+class _RequiredNodeInfo(TypedDict):
+    name: str
+    id: int | str
+
+
+class NodeInfo(_RequiredNodeInfo, total=False):
+    """
+    Data of a tree node in the format of jqTree.
+
+    The optional keys are in a separate class, because `NotRequired` needs Python 3.11.
+    """
+
+    url: str
+    move_url: str
+    load_on_demand: bool
+    children: list["NodeInfo"]
+
+
+def serialize_id(pk: Any) -> int | str:
     if isinstance(pk, (int, str)):
         return pk
     else:
@@ -9,7 +30,12 @@ def serialize_id(pk):
         return str(pk)
 
 
-def get_tree_from_queryset(queryset, on_create_node=None, max_level=None, item_label_field_name=None):
+def get_tree_from_queryset(
+    queryset: QuerySet[Any],
+    on_create_node: Callable[[Any, NodeInfo], None] | None = None,
+    max_level: bool | int | None = None,
+    item_label_field_name: str | None = None,
+) -> list[NodeInfo]:
     """
     Return tree data that is suitable for jqTree.
     The queryset must be sorted by 'tree_id' and 'left' fields.
@@ -17,12 +43,12 @@ def get_tree_from_queryset(queryset, on_create_node=None, max_level=None, item_l
     pk_attname = queryset.model._meta.pk.attname
 
     # Result tree
-    tree = []
+    tree: list[NodeInfo] = []
 
     # Dict of all nodes; used for building the tree
     # - key is node ID
     # - value is node info (label, ID)
-    node_dict: dict[Any, dict[str, Any]] = {}
+    node_dict: dict[Any, NodeInfo] = {}
 
     # The lowest level of the tree; used for building the tree
     # - Initial value is None; set later
@@ -40,7 +66,7 @@ def get_tree_from_queryset(queryset, on_create_node=None, max_level=None, item_l
         else:
             label = str(instance)
 
-        node_info = {"name": label, "id": serialize_id(pk)}
+        node_info: NodeInfo = {"name": label, "id": serialize_id(pk)}
         if on_create_node:
             on_create_node(instance, node_info)
 
@@ -82,7 +108,12 @@ def get_tree_from_queryset(queryset, on_create_node=None, max_level=None, item_l
     return tree
 
 
-def get_tree_queryset(model, node_id=None, max_level=None, include_root=True):
+def get_tree_queryset(
+    model: type[Any],
+    node_id: Any = None,
+    max_level: bool | int | None = None,
+    include_root: bool = True,
+) -> QuerySet[Any]:
     if node_id:
         node = model.objects.get(pk=node_id)
 
@@ -105,11 +136,12 @@ def get_tree_queryset(model, node_id=None, max_level=None, include_root=True):
     return qs.order_by("tree_id", "lft")
 
 
-def get_model_name(model):
+def get_model_name(model: type[Model]) -> str:
     """
     Get the name of a Django model
 
     >>> get_model_name(Country)
     country
     """
-    return model._meta.model_name
+    # The type of model_name includes None, but it is always set for a model class
+    return cast(str, model._meta.model_name)

@@ -1,4 +1,10 @@
+from collections.abc import Sequence
+from typing import Any
+
+from django.contrib.admin.options import ModelAdmin
 from django.contrib.admin.views.main import ChangeList
+from django.db.models import Model, QuerySet
+from django.http import HttpRequest
 
 from . import util
 
@@ -6,30 +12,36 @@ from . import util
 class TreeChangeList(ChangeList):
     TREE_IGNORED_PARAMS = ("_", "node", "selected_node")
 
-    def __init__(self, request, model, model_admin, list_filter, node_id, max_level):
+    def __init__(
+        self,
+        request: HttpRequest,
+        model: type[Model],
+        model_admin: "ModelAdmin[Any]",
+        list_filter: Sequence[Any],
+        node_id: str | None,
+        max_level: bool | int | None,
+    ) -> None:
         self.node_id = node_id
         self.max_level = max_level
 
-        params = {
-            "request": request,
-            "model": model,
-            "list_display": (),
-            "list_display_links": (),
-            "list_filter": list_filter,
-            "date_hierarchy": None,
-            "search_fields": (),
-            "list_select_related": (),
-            "list_per_page": 100,
-            "list_max_show_all": 200,
-            "list_editable": (),
-            "model_admin": model_admin,
-            "search_help_text": "",
-            "sortable_by": [],
-        }
+        super().__init__(
+            request=request,
+            model=model,
+            list_display=(),
+            list_display_links=(),
+            list_filter=list_filter,
+            date_hierarchy=None,
+            search_fields=(),
+            list_select_related=(),
+            list_per_page=100,
+            list_max_show_all=200,
+            list_editable=(),
+            model_admin=model_admin,
+            search_help_text="",
+            sortable_by=[],
+        )
 
-        super().__init__(**params)
-
-    def get_filters_params(self, params=None):
+    def get_filters_params(self, params: dict[str, Any] | None = None) -> dict[str, Any]:
         params = super().get_filters_params()
 
         lookup_params = params.copy()
@@ -40,7 +52,7 @@ class TreeChangeList(ChangeList):
 
         return lookup_params
 
-    def get_queryset(self, request, exclude_parameters=None):
+    def get_queryset(self, request: HttpRequest, exclude_parameters: list[str | None] | None = None) -> QuerySet[Any]:
         (
             self.filter_specs,
             self.has_filters,

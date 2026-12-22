@@ -240,7 +240,7 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
 
     def get_tree_data(
         self, qs: QuerySet[Any], max_level: bool | int | None, filters_params: dict[str, Any]
-    ) -> list[dict[str, Any]]:
+    ) -> list[util.NodeInfo]:
         pk_attname = self.opts.pk.attname
 
         # The values of filters_params are lists, so use doseq
@@ -249,12 +249,13 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
         def add_preserved_filters_to_url(url):
             return add_preserved_filters({"preserved_filters": preserved_filters, "opts": self.opts}, url)
 
-        def handle_create_node(instance, node_info):
+        def handle_create_node(instance: MPTTModel, node_info: util.NodeInfo) -> None:
             pk = getattr(instance, pk_attname)
 
             node_url = add_preserved_filters_to_url(self.get_admin_url("change", (quote(pk),)))
 
-            node_info.update(url=node_url, move_url=self.get_admin_url("move", (quote(pk),)))
+            node_info["url"] = node_url
+            node_info["move_url"] = self.get_admin_url("move", (quote(pk),))
 
         return util.get_tree_from_queryset(qs, handle_create_node, max_level, self.item_label_field_name)
 
