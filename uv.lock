@@ -527,14 +527,14 @@ wheels = [
 
 [[package]]
 name = "django-mptt"
-version = "0.20.0"
+version = "0.22.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django-js-asset" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/04/be/6d960d20631d4c0a6bce6fe930d99f371b8d3a4903805680b332474b5f60/django_mptt-0.20.0.tar.gz", hash = "sha256:407d0b929af763307e2955ed3d0899d327c7050bb32b56f726bcccb3ed3cafd6", size = 73969, upload-time = "2026-10-20T18:03:33.543Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3b/a2/83c5f9e9248f8aca4336e48782eda86c5559d494a285fcb46c51da4b5329/django_mptt-0.22.0.tar.gz", hash = "sha256:9db42a5d1af9ae732cddf3235d6af0dabf9b8ec9ff89f21147af059d61189a02", size = 75106, upload-time = "2026-11-21T12:42:10.185Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fa/9e/0576d9dfffdc365a997439d4585ff8c7b50913fc50a1da7264a1ad4216e4/django_mptt-0.20.0-py3-none-any.whl", hash = "sha256:3f8d05deb08fcec688022549c32abd5828c39d6a8f473583434dc7b853f48947", size = 121587, upload-time = "2026-10-20T18:03:31.895Z" },
+    { url = "https://files.pythonhosted.org/packages/fa/83/a1e1e9a4755c4fcaa23302c49e8d89587b609be388386a70efe029f71a46/django_mptt-0.22.0-py3-none-any.whl", hash = "sha256:2101e98d04230b4eeff8c7d5ed7fc3382a219ac74b5085a450cc1a3335e763d6", size = 122625, upload-time = "2026-11-21T12:42:08.724Z" },
 ]
 
 [[package]]
@@ -612,7 +612,7 @@ dev = [
     { name = "coverage", marker = "python_full_version >= '3.12'", specifier = "==7.16.2" },
     { name = "cssselect", marker = "python_full_version >= '3.12'", specifier = "==1.5.0" },
     { name = "django", marker = "python_full_version >= '3.12'", specifier = ">=6.1,<6.2" },
-    { name = "django-mptt", marker = "python_full_version >= '3.12'", specifier = "==0.20.0" },
+    { name = "django-mptt", marker = "python_full_version >= '3.12'", specifier = "==0.22.0" },
     { name = "django-stubs", marker = "python_full_version >= '3.12'", specifier = "==6.0.9" },
     { name = "django-webtest", marker = "python_full_version >= '3.12'", specifier = "==1.9.16" },
     { name = "lxml", marker = "python_full_version >= '3.12'", specifier = "==6.2.1" },
@@ -634,7 +634,7 @@ docs = [
 test = [
     { name = "beautifulsoup4", specifier = "==4.15.0" },
     { name = "cssselect", specifier = "==1.5.0" },
-    { name = "django-mptt", specifier = "==0.20.0" },
+    { name = "django-mptt", specifier = "==0.22.0" },
     { name = "django-webtest", specifier = "==1.9.16" },
     { name = "lxml", specifier = "==6.2.1" },
     { name = "playwright", specifier = "==1.66.0" },
