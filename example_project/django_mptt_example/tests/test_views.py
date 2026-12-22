@@ -353,6 +353,29 @@ class MoveViewErrorsTestCase(BaseViewTestCase):
 
         self.assertEqual(Country.objects.get(code="BV").parent.name, "Antarctica")
 
+    def test_move_deleted_node(self):
+        move_url = self.move_url()
+        Country.objects.get(code="BV").delete()
+
+        self.app.post(
+            move_url,
+            params={"target_id": Country.objects.get(name="Oceania").id, "position": "inside"},
+            status=404,
+        )
+
+    def test_move_to_deleted_target(self):
+        target = Country.objects.get(code="NL")
+        target_id = target.id
+        target.delete()
+
+        self.app.post(
+            self.move_url(),
+            params={"target_id": target_id, "position": "inside"},
+            status=404,
+        )
+
+        self.assertEqual(Country.objects.get(code="BV").parent.name, "Antarctica")
+
 
 class CsrfCookieNameTestCase(BaseViewTestCase):
     def get_csrf_cookie_name_attribute(self):

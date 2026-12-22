@@ -9,7 +9,7 @@ from django.contrib.admin.utils import quote, unquote
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
 from django.db import transaction
 from django.forms import Media
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.template.response import TemplateResponse
 from django.urls import re_path, reverse
 from django.utils.http import urlencode
@@ -186,9 +186,15 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
         if request.method != "POST":
             raise SuspiciousOperation()
 
+        if instance is None:
+            raise Http404("The node to move doesn't exist")
+
         target_id = request.POST["target_id"]
         position = request.POST["position"]
         target_instance = self.get_object(request, target_id)
+
+        if target_instance is None:
+            raise Http404("The target node doesn't exist")
 
         self.do_move(instance, position, target_instance)
 
