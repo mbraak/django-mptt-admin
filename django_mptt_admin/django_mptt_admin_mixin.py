@@ -8,12 +8,14 @@ from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
 from django.contrib.admin.utils import quote, unquote
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
 from django.db import transaction
+from django.db.models import QuerySet
 from django.forms import Media
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.template.response import TemplateResponse
-from django.urls import re_path, reverse
+from django.urls import URLPattern, re_path, reverse
 from django.utils.http import urlencode
 from django.views.i18n import JavaScriptCatalog
+from mptt.models import MPTTModel
 
 from . import util
 from .tree_change_list import TreeChangeList
@@ -26,31 +28,31 @@ else:
 
 
 class DjangoMpttAdminMixin(_ModelAdminBase):
-    tree_animation_speed = None
-    tree_auto_open = 1
-    tree_load_on_demand = 1
-    tree_mouse_delay = None
-    trigger_save_after_move = False
+    tree_animation_speed: int | None = None
+    tree_auto_open: bool | int = 1
+    tree_load_on_demand: bool | int = 1
+    tree_mouse_delay: int | None = None
+    trigger_save_after_move: bool = False
 
     # Autoescape the tree data; default is True
-    autoescape = True
+    autoescape: bool = True
 
     # useContextMenu option for the tree; default is False
-    use_context_menu = False
+    use_context_menu: bool = False
 
     change_list_template = "django_mptt_admin/grid_view.html"
-    change_tree_template = "django_mptt_admin/change_list.html"
+    change_tree_template: str = "django_mptt_admin/change_list.html"
 
     # define which field of the model should be the label for tree items
-    item_label_field_name = None
+    item_label_field_name: str | None = None
 
     # list and tree filter
     list_filter = ()
 
-    change_list_tree_class = TreeChangeList
+    change_list_tree_class: type[TreeChangeList] = TreeChangeList
 
     @csrf_protect_m
-    def changelist_view(self, request, extra_context=None):
+    def changelist_view(self, request: HttpRequest, extra_context: dict[str, Any] | None = None) -> HttpResponse:
         request.current_app = self.admin_site.name
         is_popup = IS_POPUP_VAR in request.GET
         if is_popup:
@@ -123,7 +125,7 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
 
         return TemplateResponse(request, self.change_tree_template, context)
 
-    def get_urls(self):
+    def get_urls(self) -> list[URLPattern]:
         def wrap(view, cacheable=False):
             def wrapper(*args, **kwargs):
                 return self.admin_site.admin_view(view, cacheable)(*args, **kwargs)
@@ -157,7 +159,7 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
             create_js_catalog_url(),
         ] + super().get_urls()
 
-    def get_tree_media(self):
+    def get_tree_media(self) -> Media:
         django_mptt_admin_js = (
             "django_mptt_admin.coverage.js"
             if getattr(settings, "DJANGO_MPTT_ADMIN_COVERAGE_JS", False)
@@ -176,7 +178,7 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
 
     @csrf_protect_m
     @transaction.atomic()
-    def move_view(self, request, object_id):
+    def move_view(self, request: HttpRequest, object_id: str) -> JsonResponse:
         request.current_app = self.admin_site.name
         instance = self.get_object(request, unquote(object_id))
 
@@ -200,7 +202,7 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
 
         return JsonResponse({"success": True})
 
-    def do_move(self, instance, position, target_instance):
+    def do_move(self, instance: MPTTModel, position: str, target_instance: MPTTModel) -> None:
         if position == "before":
             instance.move_to(target_instance, "left")
         elif position == "after":
@@ -215,10 +217,10 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
 
     def get_change_list_for_tree(
         self,
-        request,
-        node_id=None,
-        max_level=None,
-    ):
+        request: HttpRequest,
+        node_id: str | None = None,
+        max_level: bool | int | None = None,
+    ) -> TreeChangeList:
         request.current_app = self.admin_site.name
 
         return self.change_list_tree_class(
@@ -230,13 +232,15 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
             max_level=max_level,
         )
 
-    def get_admin_url(self, name, args=None):
+    def get_admin_url(self, name: str, args: Sequence[Any] | None = None) -> str:
         opts = self.opts
         model_name = util.get_model_name(self.model)
         url_name = f"admin:{opts.app_label}_{model_name}_{name}"
         return reverse(url_name, args=args, current_app=self.admin_site.name)
 
-    def get_tree_data(self, qs, max_level, filters_params):
+    def get_tree_data(
+        self, qs: QuerySet[Any], max_level: bool | int | None, filters_params: dict[str, Any]
+    ) -> list[dict[str, Any]]:
         pk_attname = self.opts.pk.attname
 
         # The values of filters_params are lists, so use doseq
@@ -254,7 +258,7 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
 
         return util.get_tree_from_queryset(qs, handle_create_node, max_level, self.item_label_field_name)
 
-    def tree_json_view(self, request):
+    def tree_json_view(self, request: HttpRequest) -> JsonResponse:
         request.current_app = self.admin_site.name
         node_id = request.GET.get("node")
 
@@ -277,7 +281,7 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
         # Set safe to False because the data is a list instead of a dict
         return JsonResponse(tree_data, safe=False)
 
-    def grid_view(self, request, extra_context=None):
+    def grid_view(self, request: HttpRequest, extra_context: dict[str, Any] | None = None) -> HttpResponse:
         request.current_app = self.admin_site.name
 
         preserved_filters = self.get_preserved_filters(request)
@@ -293,7 +297,7 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
             context.update(extra_context)
         return super().changelist_view(request, context)
 
-    def get_preserved_filters(self, request):
+    def get_preserved_filters(self, request: HttpRequest) -> str:
         """
         Override `get_preserved_filters` to make sure that it returns the current
         filters for the grid view.
@@ -318,26 +322,26 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
         else:
             return super().get_preserved_filters(request)
 
-    def filter_tree_queryset(self, queryset, request):
+    def filter_tree_queryset(self, queryset: QuerySet[Any], request: HttpRequest) -> QuerySet[Any]:
         """
         Override 'filter_tree_queryset' to filter the queryset for the tree.
         """
         return queryset
 
-    def get_changeform_initial_data(self, request):
+    def get_changeform_initial_data(self, request: HttpRequest) -> dict[str, str | list[str]]:
         initial_data = super().get_changeform_initial_data(request=request)
 
         if "insert_at" in request.GET:
-            initial_data[self.get_insert_at_field()] = request.GET.get("insert_at")
+            initial_data[self.get_insert_at_field()] = request.GET["insert_at"]
 
         return initial_data
 
-    def get_insert_at_field(self):
+    def get_insert_at_field(self) -> str:
         return "parent"
 
     def is_drag_and_drop_enabled(self) -> bool:
         # Override this method to disable drag-and-drop
         return True
 
-    def get_tree_mouse_delay(self):
+    def get_tree_mouse_delay(self) -> int | None:
         return self.tree_mouse_delay
