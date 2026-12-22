@@ -95,13 +95,8 @@ known-first-party = ["django_mptt_admin", "django_mptt_example"]
 [tool.mypy]
 files = ["django_mptt_admin"]
 check_untyped_defs = true
-mypy_path = "example_project"
+mypy_path = "example_project:stubs"
 plugins = ["mypy_django_plugin.main"]
-
-[[tool.mypy.overrides]]
-# django-mptt doesn't have type information
-module = ["mptt.*"]
-ignore_missing_imports = true
 
 [tool.django-stubs]
 django_settings_module = "example_project.settings"

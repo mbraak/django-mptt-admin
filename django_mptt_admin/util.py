@@ -1,7 +1,10 @@
 from collections.abc import Callable
-from typing import Any, TypedDict, cast
+from typing import Any, TypedDict, TypeVar, cast
 
-from django.db.models import Model, QuerySet
+from django.db.models import ForeignKey, Model, QuerySet
+from mptt.models import MPTTModel
+
+_MPTTModelT = TypeVar("_MPTTModelT", bound=MPTTModel)
 
 
 class _RequiredNodeInfo(TypedDict):
@@ -31,8 +34,8 @@ def serialize_id(pk: Any) -> int | str:
 
 
 def get_tree_from_queryset(
-    queryset: QuerySet[Any],
-    on_create_node: Callable[[Any, NodeInfo], None] | None = None,
+    queryset: QuerySet[_MPTTModelT],
+    on_create_node: Callable[[_MPTTModelT, NodeInfo], None] | None = None,
     max_level: bool | int | None = None,
     item_label_field_name: str | None = None,
 ) -> list[NodeInfo]:
@@ -82,7 +85,7 @@ def get_tree_from_queryset(
         else:
             # NB: use instance's local value for parent attribute - consistent values
             # for UUID
-            parent_field = instance._meta.get_field(instance._mptt_meta.parent_attr)
+            parent_field = cast("ForeignKey[Any, Any]", instance._meta.get_field(instance._mptt_meta.parent_attr))
             parent_attname = parent_field.get_attname()
             parent_id = getattr(instance, parent_attname)
 
@@ -109,11 +112,11 @@ def get_tree_from_queryset(
 
 
 def get_tree_queryset(
-    model: type[Any],
+    model: type[_MPTTModelT],
     node_id: Any = None,
     max_level: bool | int | None = None,
     include_root: bool = True,
-) -> QuerySet[Any]:
+) -> QuerySet[_MPTTModelT]:
     if node_id:
         node = model.objects.get(pk=node_id)
 
@@ -122,7 +125,8 @@ def get_tree_queryset(
 
         qs = node.get_descendants().filter(level__lte=max_level)
     else:
-        qs = model._default_manager.all()
+        # The type checker loses the specific model class here
+        qs = cast(QuerySet[_MPTTModelT], model._default_manager.all())
 
         if max_level is True:
             max_level = 1

@@ -3,19 +3,22 @@ from typing import Any
 
 from django.contrib.admin.options import ModelAdmin
 from django.contrib.admin.views.main import ChangeList
-from django.db.models import Model, QuerySet
+from django.db.models import QuerySet
 from django.http import HttpRequest
+from mptt.models import MPTTModel
 
 from . import util
 
 
 class TreeChangeList(ChangeList):
+    model: type[MPTTModel]
+
     TREE_IGNORED_PARAMS = ("_", "node", "selected_node")
 
     def __init__(
         self,
         request: HttpRequest,
-        model: type[Model],
+        model: type[MPTTModel],
         model_admin: "ModelAdmin[Any]",
         list_filter: Sequence[Any],
         node_id: str | None,
