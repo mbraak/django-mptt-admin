@@ -54,6 +54,10 @@ ci = [
     "coverage==7.16.2",
     "ruff==0.17.7",
 ]
+types = [
+    "django-stubs==6.0.9",
+    "mypy==2.4.1",
+]
 docs = [
     "mkdocs-materialx==10.2.3",
     "properdocs==1.6.7",
@@ -63,6 +67,7 @@ dev = [
     { include-group = "django" },
     { include-group = "test" },
     { include-group = "ci" },
+    { include-group = "types" },
 ]
 
 [tool.uv]
@@ -86,3 +91,21 @@ select = ["E", "F", "W", "I", "UP", "B", "C4"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["django_mptt_admin", "django_mptt_example"]
+
+[tool.mypy]
+files = ["django_mptt_admin"]
+mypy_path = "example_project"
+plugins = ["mypy_django_plugin.main"]
+
+[[tool.mypy.overrides]]
+# django-mptt doesn't have type information
+module = ["mptt.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Todo: remove this when the `self` annotations in the mixin are fixed
+module = ["django_mptt_admin.django_mptt_admin_mixin"]
+ignore_errors = true
+
+[tool.django-stubs]
+django_settings_module = "example_project.settings"
