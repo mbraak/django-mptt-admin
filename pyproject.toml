@@ -39,7 +39,7 @@ django = ["Django>=6.1,<6.2"]
 test = [
     "beautifulsoup4==4.15.0",
     "cssselect==1.5.0",
-    "django-mptt==0.20.0",
+    "django-mptt==0.22.0",
     "django-webtest==1.9.16",
     "lxml==6.2.1",
     "playwright==1.66.0",
@@ -54,6 +54,10 @@ ci = [
     "coverage==7.16.2",
     "ruff==0.17.7",
 ]
+types = [
+    "django-stubs==6.0.9",
+    "mypy==2.4.1",
+]
 docs = [
     "mkdocs-materialx==10.2.3",
     "properdocs==1.6.7",
@@ -63,6 +67,7 @@ dev = [
     { include-group = "django" },
     { include-group = "test" },
     { include-group = "ci" },
+    { include-group = "types" },
 ]
 
 [tool.uv]
@@ -86,3 +91,12 @@ select = ["E", "F", "W", "I", "UP", "B", "C4"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["django_mptt_admin", "django_mptt_example"]
+
+[tool.mypy]
+files = ["django_mptt_admin"]
+check_untyped_defs = true
+mypy_path = "example_project:stubs"
+plugins = ["mypy_django_plugin.main"]
+
+[tool.django-stubs]
+django_settings_module = "example_project.settings"

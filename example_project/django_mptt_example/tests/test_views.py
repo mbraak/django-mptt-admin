@@ -353,6 +353,29 @@ class MoveViewErrorsTestCase(BaseViewTestCase):
 
         self.assertEqual(Country.objects.get(code="BV").parent.name, "Antarctica")
 
+    def test_move_deleted_node(self):
+        move_url = self.move_url()
+        Country.objects.get(code="BV").delete()
+
+        self.app.post(
+            move_url,
+            params={"target_id": Country.objects.get(name="Oceania").id, "position": "inside"},
+            status=404,
+        )
+
+    def test_move_to_deleted_target(self):
+        target = Country.objects.get(code="NL")
+        target_id = target.id
+        target.delete()
+
+        self.app.post(
+            self.move_url(),
+            params={"target_id": target_id, "position": "inside"},
+            status=404,
+        )
+
+        self.assertEqual(Country.objects.get(code="BV").parent.name, "Antarctica")
+
 
 class CsrfCookieNameTestCase(BaseViewTestCase):
     def get_csrf_cookie_name_attribute(self):
@@ -389,6 +412,25 @@ class GridViewTestCase(BaseViewTestCase):
         object_tool_buttons = grid_page.pyquery(".object-tools a")
         self.assertEqual(object_tool_buttons.eq(0).attr("href"), "/django_mptt_example/country/add/")
         self.assertEqual(object_tool_buttons.eq(1).attr("href"), "/django_mptt_example/country/")
+
+
+class TreeChangeListTestCase(BaseViewTestCase):
+    def get_change_list(self):
+        request = RequestFactory().get("/django_mptt_example/country/?continent=Europe&selected_node=2")
+        request.user = User.objects.get(username="admin")
+
+        return admin.site.get_model_admin(Country).get_change_list_for_tree(request)
+
+    def test_get_filters_params(self):
+        self.assertEqual(self.get_change_list().get_filters_params(), {"continent": ["Europe"]})
+
+    def test_get_filters_params_with_params(self):
+        params = {"continent": ["Asia"], "node": ["1"]}
+
+        self.assertEqual(self.get_change_list().get_filters_params(params), {"continent": ["Asia"]})
+
+        # The passed params are not changed
+        self.assertEqual(params, {"continent": ["Asia"], "node": ["1"]})
 
 
 class ItemLabelFieldNameTestCase(BaseViewTestCase):

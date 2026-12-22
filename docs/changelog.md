@@ -1,5 +1,10 @@
 # Changelog
 
+**development version**
+
+- Fix: return a 404 error when moving a node that doesn't exist, or moving to a target that doesn't exist. Previously, a missing target could move the node to the root of the tree.
+- Add type annotations to the Python code. The package now includes a `py.typed` file, so type checkers use these types. This can lead to new type errors in your code, for example if you override a method with a different signature.
+
 **3.1.2** (November 28 2026)
 
 - Fix: include the app label in the key for the saved tree state. Models with the same name in different apps no longer share their saved state. The saved state (open and selected nodes) is reset once after upgrading.

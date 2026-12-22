@@ -1,4 +1,5 @@
 import json
+from typing import Any
 
 from django import template
 
@@ -6,7 +7,7 @@ register = template.Library()
 
 
 @register.filter
-def javascript_value(value):
+def javascript_value(value: Any) -> str:
     """
     Get javascript value for python value.
 

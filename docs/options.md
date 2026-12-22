@@ -34,7 +34,7 @@ Override the `filter_tree_queryset` method to filter the queryset for the tree.
 
 ```python
 class CountryAdmin(DjangoMpttAdmin):
-  def filter_tree_queryset(self, queryset):
+  def filter_tree_queryset(self, queryset, request):
     return queryset.filter(name='abc')
 ```
 
