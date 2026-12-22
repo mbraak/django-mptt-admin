@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 from functools import update_wrapper
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from django.conf import settings
 from django.contrib.admin.options import IS_POPUP_VAR, ModelAdmin, csrf_protect_m
@@ -47,7 +47,7 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
     item_label_field_name: str | None = None
 
     # list and tree filter
-    list_filter = ()
+    list_filter: ClassVar[list[Any] | tuple[Any, ...]] = ()
 
     change_list_tree_class: type[TreeChangeList] = TreeChangeList
 
