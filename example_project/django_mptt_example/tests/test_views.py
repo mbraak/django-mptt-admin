@@ -414,6 +414,25 @@ class GridViewTestCase(BaseViewTestCase):
         self.assertEqual(object_tool_buttons.eq(1).attr("href"), "/django_mptt_example/country/")
 
 
+class TreeChangeListTestCase(BaseViewTestCase):
+    def get_change_list(self):
+        request = RequestFactory().get("/django_mptt_example/country/?continent=Europe&selected_node=2")
+        request.user = User.objects.get(username="admin")
+
+        return admin.site.get_model_admin(Country).get_change_list_for_tree(request)
+
+    def test_get_filters_params(self):
+        self.assertEqual(self.get_change_list().get_filters_params(), {"continent": ["Europe"]})
+
+    def test_get_filters_params_with_params(self):
+        params = {"continent": ["Asia"], "node": ["1"]}
+
+        self.assertEqual(self.get_change_list().get_filters_params(params), {"continent": ["Asia"]})
+
+        # The passed params are not changed
+        self.assertEqual(params, {"continent": ["Asia"], "node": ["1"]})
+
+
 class ItemLabelFieldNameTestCase(BaseViewTestCase):
     def get_europe_labels(self, model_name):
         europe = Country.objects.get(name="Europe")

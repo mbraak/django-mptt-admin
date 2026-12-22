@@ -42,9 +42,8 @@ class TreeChangeList(ChangeList):
         )
 
     def get_filters_params(self, params: dict[str, Any] | None = None) -> dict[str, Any]:
-        params = super().get_filters_params()
-
-        lookup_params = params.copy()
+        # This returns a copy, so the parameters can be removed safely
+        lookup_params = super().get_filters_params(params)
 
         for ignored in self.TREE_IGNORED_PARAMS:
             if ignored in lookup_params:
