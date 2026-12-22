@@ -1,5 +1,6 @@
+from collections.abc import Sequence
 from functools import update_wrapper
-from typing import Union
+from typing import TYPE_CHECKING, Any
 
 from django.conf import settings
 from django.contrib.admin.options import IS_POPUP_VAR, ModelAdmin, csrf_protect_m
@@ -17,8 +18,14 @@ from django.views.i18n import JavaScriptCatalog
 from . import util
 from .tree_change_list import TreeChangeList
 
+if TYPE_CHECKING:
+    # The mixin is used together with a ModelAdmin; tell the type checker about it
+    _ModelAdminBase = ModelAdmin[Any]
+else:
+    _ModelAdminBase = object
 
-class DjangoMpttAdminMixin:
+
+class DjangoMpttAdminMixin(_ModelAdminBase):
     tree_animation_speed = None
     tree_auto_open = 1
     tree_load_on_demand = 1
@@ -43,7 +50,7 @@ class DjangoMpttAdminMixin:
     change_list_tree_class = TreeChangeList
 
     @csrf_protect_m
-    def changelist_view(self: Union[ModelAdmin, "DjangoMpttAdminMixin"], request, extra_context=None):
+    def changelist_view(self, request, extra_context=None):
         request.current_app = self.admin_site.name
         is_popup = IS_POPUP_VAR in request.GET
         if is_popup:
@@ -116,7 +123,7 @@ class DjangoMpttAdminMixin:
 
         return TemplateResponse(request, self.change_tree_template, context)
 
-    def get_urls(self: Union[ModelAdmin, "DjangoMpttAdminMixin"]):
+    def get_urls(self):
         def wrap(view, cacheable=False):
             def wrapper(*args, **kwargs):
                 return self.admin_site.admin_view(view, cacheable)(*args, **kwargs)
@@ -150,7 +157,7 @@ class DjangoMpttAdminMixin:
             create_js_catalog_url(),
         ] + super().get_urls()
 
-    def get_tree_media(self: ModelAdmin):
+    def get_tree_media(self):
         django_mptt_admin_js = (
             "django_mptt_admin.coverage.js"
             if getattr(settings, "DJANGO_MPTT_ADMIN_COVERAGE_JS", False)
@@ -161,7 +168,7 @@ class DjangoMpttAdminMixin:
             self.get_admin_url("jsi18n"),
             f"django_mptt_admin/{django_mptt_admin_js}",
         ]
-        css = {"all": ("django_mptt_admin/django_mptt_admin.css",)}
+        css: dict[str, Sequence[str]] = {"all": ("django_mptt_admin/django_mptt_admin.css",)}
 
         tree_media = Media(js=js, css=css)
 
@@ -169,7 +176,7 @@ class DjangoMpttAdminMixin:
 
     @csrf_protect_m
     @transaction.atomic()
-    def move_view(self: Union[ModelAdmin, "DjangoMpttAdminMixin"], request, object_id):
+    def move_view(self, request, object_id):
         request.current_app = self.admin_site.name
         instance = self.get_object(request, unquote(object_id))
 
@@ -201,7 +208,7 @@ class DjangoMpttAdminMixin:
             instance.save()
 
     def get_change_list_for_tree(
-        self: Union[ModelAdmin, "DjangoMpttAdminMixin"],
+        self,
         request,
         node_id=None,
         max_level=None,
@@ -217,13 +224,13 @@ class DjangoMpttAdminMixin:
             max_level=max_level,
         )
 
-    def get_admin_url(self: ModelAdmin, name, args=None):
+    def get_admin_url(self, name, args=None):
         opts = self.opts
         model_name = util.get_model_name(self.model)
         url_name = f"admin:{opts.app_label}_{model_name}_{name}"
         return reverse(url_name, args=args, current_app=self.admin_site.name)
 
-    def get_tree_data(self: Union[ModelAdmin, "DjangoMpttAdminMixin"], qs, max_level, filters_params):
+    def get_tree_data(self, qs, max_level, filters_params):
         pk_attname = self.opts.pk.attname
 
         # The values of filters_params are lists, so use doseq
@@ -241,7 +248,7 @@ class DjangoMpttAdminMixin:
 
         return util.get_tree_from_queryset(qs, handle_create_node, max_level, self.item_label_field_name)
 
-    def tree_json_view(self: Union[ModelAdmin, "DjangoMpttAdminMixin"], request):
+    def tree_json_view(self, request):
         request.current_app = self.admin_site.name
         node_id = request.GET.get("node")
 
@@ -264,7 +271,7 @@ class DjangoMpttAdminMixin:
         # Set safe to False because the data is a list instead of a dict
         return JsonResponse(tree_data, safe=False)
 
-    def grid_view(self: Union[ModelAdmin, "DjangoMpttAdminMixin"], request, extra_context=None):
+    def grid_view(self, request, extra_context=None):
         request.current_app = self.admin_site.name
 
         preserved_filters = self.get_preserved_filters(request)
@@ -280,7 +287,7 @@ class DjangoMpttAdminMixin:
             context.update(extra_context)
         return super().changelist_view(request, context)
 
-    def get_preserved_filters(self: Union[ModelAdmin, "DjangoMpttAdminMixin"], request):
+    def get_preserved_filters(self, request):
         """
         Override `get_preserved_filters` to make sure that it returns the current
         filters for the grid view.
@@ -311,7 +318,7 @@ class DjangoMpttAdminMixin:
         """
         return queryset
 
-    def get_changeform_initial_data(self: Union[ModelAdmin, "DjangoMpttAdminMixin"], request):
+    def get_changeform_initial_data(self, request):
         initial_data = super().get_changeform_initial_data(request=request)
 
         if "insert_at" in request.GET:

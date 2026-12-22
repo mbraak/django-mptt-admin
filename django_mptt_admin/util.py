@@ -1,3 +1,6 @@
+from typing import Any
+
+
 def serialize_id(pk):
     if isinstance(pk, (int, str)):
         return pk
@@ -19,7 +22,7 @@ def get_tree_from_queryset(queryset, on_create_node=None, max_level=None, item_l
     # Dict of all nodes; used for building the tree
     # - key is node ID
     # - value is node info (label, ID)
-    node_dict = {}
+    node_dict: dict[Any, dict[str, Any]] = {}
 
     # The lowest level of the tree; used for building the tree
     # - Initial value is None; set later

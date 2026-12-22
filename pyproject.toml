@@ -94,6 +94,7 @@ known-first-party = ["django_mptt_admin", "django_mptt_example"]
 
 [tool.mypy]
 files = ["django_mptt_admin"]
+check_untyped_defs = true
 mypy_path = "example_project"
 plugins = ["mypy_django_plugin.main"]
 
@@ -101,11 +102,6 @@ plugins = ["mypy_django_plugin.main"]
 # django-mptt doesn't have type information
 module = ["mptt.*"]
 ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-# Todo: remove this when the `self` annotations in the mixin are fixed
-module = ["django_mptt_admin.django_mptt_admin_mixin"]
-ignore_errors = true
 
 [tool.django-stubs]
 django_settings_module = "example_project.settings"
