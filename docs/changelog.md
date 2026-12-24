@@ -1,5 +1,9 @@
 # Changelog
 
+**Unreleased**
+
+- Drop support for Python 3.10.
+
 **3.1.3** (December 24 2026)
 
 - Fix: return a 404 error when moving a node that doesn't exist, or moving to a target that doesn't exist. Previously, a missing target could move the node to the root of the tree.
