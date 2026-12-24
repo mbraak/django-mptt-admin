@@ -3,6 +3,7 @@
 **Unreleased**
 
 - Fix: return a 400 error for an invalid move, such as moving a node to one of its own descendants. Previously, this was a server error.
+- Fix: show a node at the top of the tree if a filter removes its parent. Previously, the node was shown or left out depending on its position in the tree.
 - Drop support for Python 3.10.
 
 **3.1.3** (December 24 2026)

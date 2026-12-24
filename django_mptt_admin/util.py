@@ -37,6 +37,9 @@ def get_tree_from_queryset(
     """
     Return tree data that is suitable for jqTree.
     The queryset must be sorted by 'tree_id' and 'left' fields.
+
+    A node is placed at the top of the tree if its parent is not in the queryset. For example,
+    because it's a root node, the queryset is a subtree, or a filter removed the parent.
     """
     pk_attname = queryset.model._meta.pk.attname
 
@@ -48,15 +51,7 @@ def get_tree_from_queryset(
     # - value is node info (label, ID)
     node_dict: dict[Any, NodeInfo] = {}
 
-    # The lowest level of the tree; used for building the tree
-    # - Initial value is None; set later
-    # - For the whole tree this is 0, for a subtree this is higher
-    min_level = None
-
     for instance in queryset:
-        if min_level is None or instance.level < min_level:
-            min_level = instance.level
-
         pk = getattr(instance, pk_attname)
 
         if item_label_field_name:
@@ -73,32 +68,29 @@ def get_tree_from_queryset(
             # set property 'load_on_demand' to true.
             node_info["load_on_demand"] = True
 
-        if instance.level == min_level:
-            # This is the lowest level. Skip finding a parent.
-            # Add node to the tree
+        # NB: use instance's local value for parent attribute - consistent values
+        # for UUID
+        parent_field = cast("ForeignKey[Any, Any]", instance._meta.get_field(instance._mptt_meta.parent_attr))
+        parent_attname = parent_field.get_attname()
+        parent_id = getattr(instance, parent_attname)
+
+        # Get parent from node dict
+        parent_info = node_dict.get(parent_id)
+
+        if parent_info is None:
+            # The parent is not in the queryset; add node to the top of the tree
             tree.append(node_info)
         else:
-            # NB: use instance's local value for parent attribute - consistent values
-            # for UUID
-            parent_field = cast("ForeignKey[Any, Any]", instance._meta.get_field(instance._mptt_meta.parent_attr))
-            parent_attname = parent_field.get_attname()
-            parent_id = getattr(instance, parent_attname)
+            if "children" not in parent_info:
+                parent_info["children"] = []
 
-            # Get parent from node dict
-            parent_info = node_dict.get(parent_id)
+            # Add node to the tree
+            parent_info["children"].append(node_info)
 
-            # Check for corner case: parent is deleted.
-            if parent_info:
-                if "children" not in parent_info:
-                    parent_info["children"] = []
-
-                # Add node to the tree
-                parent_info["children"].append(node_info)
-
-                # If there is a maximum level, then reset property 'load_on_demand'
-                # for parent
-                if max_level is not None:
-                    parent_info["load_on_demand"] = False
+            # If there is a maximum level, then reset property 'load_on_demand'
+            # for parent
+            if max_level is not None:
+                parent_info["load_on_demand"] = False
 
         # Update node dict
         node_dict[pk] = node_info
