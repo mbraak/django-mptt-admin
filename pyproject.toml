@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "django-mptt-admin"
-version = "3.1.2"
+version = "3.1.3"
 description = "Django-mptt-admin provides a nice Django Admin interface for Mptt models"
 readme = "README.md"
 license = "Apache-2.0"
@@ -56,7 +56,7 @@ ci = [
 ]
 types = [
     "django-stubs==6.0.9",
-    "mypy==2.4.1",
+    "mypy==2.5.0",
 ]
 docs = [
     "mkdocs-materialx==10.2.3",
