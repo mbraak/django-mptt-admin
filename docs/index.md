@@ -9,7 +9,7 @@ _Django-mptt-admin_ provides a nice Django Admin interface for [django-mptt mode
 
 ## Requirements
 
-The package is tested with Django (5.2, 6.0 and 6.1), and django-mptt (0.18). Also with Python 3.11 - 3.14.
+The package is tested with Django (5.2, 6.0 and 6.1), and django-mptt (0.22). Also with Python 3.11 - 3.14.
 
 Older versions:
 
