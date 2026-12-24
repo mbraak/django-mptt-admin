@@ -10,7 +10,7 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE.rst"]
 authors = [{ name = "Marco Braak", email = "marco.braak@planet.nl" }]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = ["django-mptt"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -19,7 +19,6 @@ classifiers = [
     "Framework :: Django :: 6.0",
     "Framework :: Django :: 6.1",
     "Intended Audience :: Developers",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -74,7 +73,7 @@ dev = [
 exclude-newer = "7 days"
 
 [tool.uv.dependency-groups]
-# Django 6.1 needs Python 3.12+; the package itself still supports 3.10+
+# Django 6.1 needs Python 3.12+; the package itself still supports 3.11+
 django = { requires-python = ">=3.12" }
 dev = { requires-python = ">=3.12" }
 
@@ -82,7 +81,7 @@ dev = { requires-python = ">=3.12" }
 include = ["django_mptt_admin*"]
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py311"
 extend-exclude = ["migrations", "frontend", "coverage", "docs", "site"]
 line-length = 120
 
