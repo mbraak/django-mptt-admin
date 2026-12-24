@@ -56,7 +56,7 @@ ci = [
 ]
 types = [
     "django-stubs==6.0.9",
-    "mypy==2.4.1",
+    "mypy==2.5.0",
 ]
 docs = [
     "mkdocs-materialx==10.2.3",
