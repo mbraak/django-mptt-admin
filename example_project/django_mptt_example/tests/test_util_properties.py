@@ -1,5 +1,3 @@
-from unittest import expectedFailure
-
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from hypothesis.extra.django import TestCase
@@ -72,48 +70,29 @@ class GetTreeFromQuerySetPropertiesTestCase(TestCase):
 
     @no_deadline
     @given(forests_with_subset())
-    def test_filtered_tree_only_has_nodes_from_the_queryset(self, forest):
+    def test_filtered_tree(self, forest):
         parents, kept = forest
         nodes = create_forest(parents)
         queryset = get_tree_queryset(Country).filter(pk__in=[nodes[i].pk for i in kept])
 
         result = list(iterate_tree(get_tree_from_queryset(queryset)))
 
-        # The nodes are in the order of the queryset and there are no duplicates
-        result_ids = [node["id"] for node, _ in result]
-        self.assertEqual(result_ids, [pk for pk in queryset.values_list("pk", flat=True) if pk in set(result_ids)])
-        self.assertEqual(len(result_ids), len(set(result_ids)))
+        # Every node of the queryset is in the tree once
+        order = {pk: i for i, pk in enumerate(queryset.values_list("pk", flat=True))}
+        self.assertCountEqual([node["id"] for node, _ in result], order)
 
-        # Nodes that are not at the top of the tree are below their own parent
+        # A node is below its own parent, or at the top of the tree if the parent is not in the queryset
         parent_ids = {node.pk: node.parent_id for node in nodes}
         for node, parent_id in result:
-            if parent_id is not None:
-                self.assertEqual(parent_id, parent_ids[node["id"]])
+            expected_parent_id = parent_ids[node["id"]]
+            self.assertEqual(parent_id, expected_parent_id if expected_parent_id in order else None)
 
-    # The lowest level is determined while building the tree. So, a node without a parent in the
-    # queryset is kept if it comes before the first node of the lowest level, and dropped otherwise.
-    @expectedFailure
-    @no_deadline
-    @given(forests_with_subset())
-    def test_nodes_without_parent_are_handled_consistently(self, forest):
-        parents, kept = forest
-        nodes = create_forest(parents)
-        queryset = get_tree_queryset(Country).filter(pk__in=[nodes[i].pk for i in kept])
-
-        def get_level(i):
-            return 0 if parents[i] is None else get_level(parents[i]) + 1
-
-        min_level = min((get_level(i) for i in kept), default=None)
-
-        # Parents have a lower index than their children, so they are handled first
-        expected = set()
-        for i in sorted(kept):
-            if get_level(i) == min_level or parents[i] in expected:
-                expected.add(i)
-
-        result_names = {node["name"] for node, _ in iterate_tree(get_tree_from_queryset(queryset))}
-
-        self.assertEqual(result_names, {str(i) for i in expected})
+        # Siblings are in the order of the queryset
+        siblings = {}
+        for node, parent_id in result:
+            siblings.setdefault(parent_id, []).append(order[node["id"]])
+        for positions in siblings.values():
+            self.assertEqual(positions, sorted(positions))
 
     @no_deadline
     @given(forests_with_subset(), st.integers(min_value=0, max_value=3))
