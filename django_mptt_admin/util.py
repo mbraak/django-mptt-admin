@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from typing import Any, TypedDict, TypeVar, cast
+from typing import Any, NotRequired, TypedDict, TypeVar, cast
 
 from django.db.models import ForeignKey, Model, QuerySet
 from mptt.models import MPTTModel
@@ -7,22 +7,17 @@ from mptt.models import MPTTModel
 _MPTTModelT = TypeVar("_MPTTModelT", bound=MPTTModel)
 
 
-class _RequiredNodeInfo(TypedDict):
-    name: str
-    id: int | str
-
-
-class NodeInfo(_RequiredNodeInfo, total=False):
+class NodeInfo(TypedDict):
     """
     Data of a tree node in the format of jqTree.
-
-    The optional keys are in a separate class, because `NotRequired` needs Python 3.11.
     """
 
-    url: str
-    move_url: str
-    load_on_demand: bool
-    children: list["NodeInfo"]
+    name: str
+    id: int | str
+    url: NotRequired[str]
+    move_url: NotRequired[str]
+    load_on_demand: NotRequired[bool]
+    children: NotRequired[list["NodeInfo"]]
 
 
 def serialize_id(pk: Any) -> int | str:
