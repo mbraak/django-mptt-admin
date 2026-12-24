@@ -41,6 +41,7 @@ test = [
     "cssselect==1.5.0",
     "django-mptt==0.22.0",
     "django-webtest==1.9.16",
+    "hypothesis==6.168.5",
     "lxml==6.2.1",
     "playwright==1.66.0",
     "psycopg==3.3.10",

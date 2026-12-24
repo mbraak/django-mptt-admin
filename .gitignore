@@ -1,5 +1,6 @@
 *.pyc
 .coverage
+.hypothesis/
 .DS_Store
 .ruff_cache/
 .tox/
