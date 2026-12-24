@@ -6,7 +6,7 @@ from django.conf import settings
 from django.contrib.admin.options import IS_POPUP_VAR, ModelAdmin, csrf_protect_m
 from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
 from django.contrib.admin.utils import quote, unquote
-from django.core.exceptions import PermissionDenied, SuspiciousOperation
+from django.core.exceptions import BadRequest, PermissionDenied, SuspiciousOperation
 from django.db import transaction
 from django.db.models import QuerySet
 from django.forms import Media
@@ -15,6 +15,7 @@ from django.template.response import TemplateResponse
 from django.urls import URLPattern, re_path, reverse
 from django.utils.http import urlencode
 from django.views.i18n import JavaScriptCatalog
+from mptt.exceptions import InvalidMove
 from mptt.models import MPTTModel
 
 from . import util
@@ -198,7 +199,11 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
         if target_instance is None:
             raise Http404("The target node doesn't exist")
 
-        self.do_move(instance, position, target_instance)
+        try:
+            self.do_move(instance, position, target_instance)
+        except InvalidMove as e:
+            # For example: the target is a descendant of the node
+            raise BadRequest(str(e)) from e
 
         return JsonResponse({"success": True})
 
