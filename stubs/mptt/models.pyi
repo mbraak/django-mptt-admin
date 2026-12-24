@@ -1,10 +1,9 @@
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, Self
 
 from django.db.models import Model, QuerySet
 from django.db.models.base import ModelBase
 from mptt.fields import TreeForeignKey as TreeForeignKey
 from mptt.managers import TreeManager as TreeManager
-from typing_extensions import Self
 
 class MPTTOptions:
     order_insertion_by: list[str]
