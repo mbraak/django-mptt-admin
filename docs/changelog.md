@@ -2,6 +2,7 @@
 
 **Unreleased**
 
+- Fix: return a 400 error for an invalid move, such as moving a node to one of its own descendants. Previously, this was a server error.
 - Drop support for Python 3.10.
 
 **3.1.3** (December 24 2026)
