@@ -824,6 +824,45 @@ describe("tree.move event", () => {
         expect(csrfTokenInRequest).toBe("");
     });
 
+    test.each([
+        {
+            cookie: "csrfX; csrf=csrf1",
+            expected: "csrf1",
+            title: "ignores a cookie without a name",
+        },
+        {
+            cookie: "csrf=100%",
+            expected: "100%",
+            title: "uses the raw value of a csrf cookie that can't be decoded",
+        },
+        {
+            cookie: "csrf=a%20b=c",
+            expected: "a b=c",
+            title: "decodes the csrf cookie",
+        },
+    ])("$title", async ({ cookie, expected }) => {
+        const cookieSpy = vi
+            .spyOn(document, "cookie", "get")
+            .mockReturnValue(cookie);
+
+        try {
+            const treeElement = createTreeElement();
+            initTestTree(treeElement);
+
+            expect(await screen.findByRole("tree")).toBeInTheDocument();
+
+            const doMove = triggerTreeMove(treeElement);
+
+            await waitFor(() => {
+                expect(doMove).toHaveBeenCalled();
+            });
+
+            expect(csrfTokenInRequest).toBe(expected);
+        } finally {
+            cookieSpy.mockRestore();
+        }
+    });
+
     test("displays an error message when the move fails", async () => {
         server.use(
             http.post("/move", () => new HttpResponse(null, { status: 500 })),
