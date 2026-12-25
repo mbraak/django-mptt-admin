@@ -54,17 +54,6 @@ class MoveTestCase(BaseViewTestCase):
             "Africa,Asia,Europe,Antarctica,North America,Oceania,South America",
         )
 
-    def test_move_to_unknown_position(self):
-        self.assertRaisesMessage(
-            Exception,
-            "Unknown position",
-            lambda: self.move(
-                Country.objects.get(name="Antarctica", level=1).id,
-                Country.objects.get(name="Europe").id,
-                "unknown",
-            ),
-        )
-
     def move(self, source_id, target_id, position):
         countries_page = self.app.get("/django_mptt_example/country/")
         csrf_token = countries_page.forms["changelist-form"]["csrfmiddlewaretoken"].value
@@ -243,6 +232,11 @@ class TriggerSaveAfterMoveTestCase(BaseViewTestCase):
 
 
 class LoadOnDemandTestCase(BaseViewTestCase):
+    def test_tree_json_for_unknown_node(self):
+        for node_id in ("0", "-1", "abc", "9" * 30):
+            with self.subTest(node_id=node_id):
+                self.app.get(f"/django_mptt_example/country/tree_json/?node={node_id}", status=404)
+
     def test_tree_json(self):
         json_data = self.app.get("/django_mptt_example/country/tree_json/").json
 
@@ -373,6 +367,23 @@ class MoveViewErrorsTestCase(BaseViewTestCase):
             params={"target_id": target_id, "position": "inside"},
             status=404,
         )
+
+        self.assertEqual(Country.objects.get(code="BV").parent.name, "Antarctica")
+
+    def test_move_with_invalid_parameters(self):
+        oceania_id = Country.objects.get(name="Oceania").id
+
+        for params, status in (
+            ({}, 400),
+            ({"position": "inside"}, 400),
+            ({"target_id": "", "position": "inside"}, 400),
+            ({"target_id": oceania_id}, 400),
+            ({"target_id": oceania_id, "position": "unknown"}, 400),
+            ({"target_id": "abc", "position": "inside"}, 404),
+            ({"target_id": "9" * 30, "position": "inside"}, 404),
+        ):
+            with self.subTest(params=params):
+                self.app.post(self.move_url(), params=params, status=status)
 
         self.assertEqual(Country.objects.get(code="BV").parent.name, "Antarctica")
 

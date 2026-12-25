@@ -5,6 +5,10 @@
 - Fix: return a 400 error for an invalid move, such as moving a node to one of its own descendants. Previously, this was a server error.
 - Fix: read the CSRF cookie correctly if there is also a cookie without a name, or if the value of the CSRF cookie is not URL-encoded. Previously, moving a node could fail.
 - Fix: show a node at the top of the tree if a filter removes its parent. Previously, the node was shown or left out depending on its position in the tree.
+- Security: check the view permission when loading the tree data. Previously, every staff user could read the tree data (the titles and IDs of the nodes), also without permissions for the model.
+- Security: the tree now respects the `get_queryset` method of the model admin. Previously, the tree also contained nodes that were removed by `get_queryset`. If you override `get_queryset`, then the tree can contain fewer nodes after upgrading.
+- Security: check the change permission for the new parent when moving a node to a different parent. This only matters if your permissions depend on the object. Override `has_move_permission` to change this.
+- Fix: return a 400 or 404 error for an invalid request to move a node or to load a node. Previously, this was a server error.
 - Drop support for Python 3.10.
 
 **3.1.3** (December 24 2026)

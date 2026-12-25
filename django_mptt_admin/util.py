@@ -103,18 +103,28 @@ def get_tree_queryset(
     node_id: Any = None,
     max_level: bool | int | None = None,
     include_root: bool = True,
+    queryset: QuerySet[_MPTTModelT] | None = None,
 ) -> QuerySet[_MPTTModelT]:
+    """
+    Return the queryset for the tree, or for the descendants of a node.
+
+    The result only contains nodes that are in the `queryset` parameter. The default is all nodes.
+    """
+    if queryset is None:
+        # The type checker loses the specific model class here
+        qs = cast(QuerySet[_MPTTModelT], model._default_manager.all())
+    else:
+        qs = queryset
+
     if node_id:
-        node = model.objects.get(pk=node_id)
+        node = qs.get(pk=node_id)
 
         if max_level is None:
             max_level = node.level + 1
 
-        qs = node.get_descendants().filter(level__lte=max_level)
+        # Don't use node.get_descendants(), because that ignores the restrictions of the queryset
+        qs = qs.filter(tree_id=node.tree_id, lft__gt=node.lft, lft__lt=node.rght, level__lte=max_level)
     else:
-        # The type checker loses the specific model class here
-        qs = cast(QuerySet[_MPTTModelT], model._default_manager.all())
-
         if max_level is True:
             max_level = 1
 

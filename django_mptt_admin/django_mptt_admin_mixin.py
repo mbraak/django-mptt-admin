@@ -192,12 +192,22 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
         if instance is None:
             raise Http404("The node to move doesn't exist")
 
-        target_id = request.POST["target_id"]
-        position = request.POST["position"]
+        target_id = request.POST.get("target_id")
+        position = request.POST.get("position")
+
+        if not target_id:
+            raise BadRequest("Missing target_id")
+
+        if position not in ("before", "after", "inside"):
+            raise BadRequest("Unknown position")
+
         target_instance = self.get_object(request, target_id)
 
         if target_instance is None:
             raise Http404("The target node doesn't exist")
+
+        if not self.has_move_permission(request, instance, position, target_instance):
+            raise PermissionDenied()
 
         try:
             self.do_move(instance, position, target_instance)
@@ -206,6 +216,25 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
             raise BadRequest(str(e)) from e
 
         return JsonResponse({"success": True})
+
+    def has_move_permission(
+        self, request: HttpRequest, instance: MPTTModel, position: str, target_instance: MPTTModel
+    ) -> bool:
+        """
+        Return True if the user can move the node to this position. The permission to change the node itself is
+        already checked.
+
+        By default, the user must also have permission to change the new parent. This is not needed if the parent
+        stays the same, or if the node becomes a root node.
+        """
+        parent_attr = instance._mptt_meta.parent_attr
+
+        new_parent = target_instance if position == "inside" else getattr(target_instance, parent_attr)
+
+        if new_parent is None or new_parent == getattr(instance, parent_attr):
+            return True
+        else:
+            return self.has_change_permission(request, new_parent)
 
     def do_move(self, instance: MPTTModel, position: str, target_instance: MPTTModel) -> None:
         if position == "before":
@@ -266,11 +295,19 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
 
     def tree_json_view(self, request: HttpRequest) -> JsonResponse:
         request.current_app = self.admin_site.name
+
+        if not self.has_view_or_change_permission(request):
+            raise PermissionDenied()
+
         node_id = request.GET.get("node")
 
         def get_max_level():
             if node_id:
-                node = self.model.objects.get(pk=node_id)
+                node = self.get_object(request, node_id)
+
+                if node is None:
+                    raise Http404("The node doesn't exist")
+
                 return node.level + 1
             else:
                 return self.tree_load_on_demand
