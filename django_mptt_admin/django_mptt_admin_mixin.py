@@ -7,7 +7,7 @@ from django.contrib.admin.options import IS_POPUP_VAR, ModelAdmin, csrf_protect_
 from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
 from django.contrib.admin.utils import quote, unquote
 from django.core.exceptions import BadRequest, PermissionDenied, SuspiciousOperation
-from django.db import transaction
+from django.db import router, transaction
 from django.db.models import QuerySet
 from django.forms import Media
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
@@ -178,9 +178,18 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
         return self.media + tree_media
 
     @csrf_protect_m
-    @transaction.atomic()
     def move_view(self, request: HttpRequest, object_id: str) -> JsonResponse:
+        # Use the database of the model; this is needed for locking the tree
+        with transaction.atomic(using=router.db_for_write(self.model)):
+            return self._move_view(request, object_id)
+
+    def _move_view(self, request: HttpRequest, object_id: str) -> JsonResponse:
         request.current_app = self.admin_site.name
+
+        if request.method == "POST":
+            # Do this before reading the nodes
+            self._lock_tree()
+
         instance = self.get_object(request, unquote(object_id))
 
         if not self.has_change_permission(request, instance):
@@ -216,6 +225,22 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
             raise BadRequest(str(e)) from e
 
         return JsonResponse({"success": True})
+
+    def _lock_tree(self) -> None:
+        """
+        Lock the root nodes until the end of the transaction, so moves are done one by one.
+
+        A move first reads the positions of the nodes and then updates them. Without the lock, two moves at the same
+        time can corrupt the tree. This does nothing for databases without row locks, such as SQLite.
+        """
+        # Models that inherit from the same tree model share the tree
+        tree_model = self.model._tree_manager.tree_model
+        parent_attr = tree_model._mptt_meta.parent_attr
+
+        root_nodes = tree_model._base_manager.filter(**{f"{parent_attr}__isnull": True})
+
+        # Evaluate the queryset to get the locks; the fixed order prevents deadlocks
+        list(root_nodes.select_for_update().order_by("pk").values_list("pk"))
 
     def has_move_permission(
         self, request: HttpRequest, instance: MPTTModel, position: str, target_instance: MPTTModel
