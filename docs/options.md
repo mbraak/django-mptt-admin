@@ -28,6 +28,21 @@ Autoescape (True / False). Default is True.
 
 Autoescape titles in tree.
 
+**Warning**: if you set this to False, then the titles are displayed as HTML. A title that contains user input can then run JavaScript in the browser of another admin user (XSS). Escape the values yourself, for example with `format_html`:
+
+```python
+from django.utils.html import format_html
+
+class Country(MPTTModel):
+  @property
+  def html_title(self):
+    return format_html('<strong>{}</strong> {}', self.code, self.name)
+
+class CountryAdmin(DjangoMpttAdmin):
+  autoescape = False
+  item_label_field_name = 'html_title'
+```
+
 **`filter_tree_queryset`**
 
 Override the `filter_tree_queryset` method to filter the queryset for the tree.
@@ -36,6 +51,20 @@ Override the `filter_tree_queryset` method to filter the queryset for the tree.
 class CountryAdmin(DjangoMpttAdmin):
   def filter_tree_queryset(self, queryset, request):
     return queryset.filter(name='abc')
+```
+
+This only filters the tree. To also restrict the grid, and which nodes a user can open, override the `get_queryset` method of the model admin. The `parent` field on the add page and the change page can still list all nodes, as in the standard Django admin.
+
+**`has_move_permission`**
+
+Override the `has_move_permission` method to define if a user can move a node to a position. By default, the user must have permission to change the new parent. This is not needed if the parent stays the same, or if the node becomes a root node.
+
+The permission to change the node itself is always checked.
+
+```python
+class CountryAdmin(DjangoMpttAdmin):
+  def has_move_permission(self, request, instance, position, target_instance):
+    return request.user.is_superuser
 ```
 
 **`is_drag_and_drop_enabled`**

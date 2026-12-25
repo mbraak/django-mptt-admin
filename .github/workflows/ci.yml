@@ -88,6 +88,16 @@ jobs:
       - name: Build javascript
         working-directory: ./frontend
         run: pnpm run build
+      - name: Check that the committed build is up to date
+        # The built files are committed and hard to review. This makes sure that they
+        # really are the result of building the source code.
+        run: |
+          if [ -n "$(git status --porcelain -- django_mptt_admin/static)" ]; then
+            git status --short -- django_mptt_admin/static
+            git diff --stat -- django_mptt_admin/static
+            echo "::error::The built files differ from the source. Run 'pnpm run build' in frontend/ and commit the result."
+            exit 1
+          fi
       - name: Javascript test
         working-directory: ./frontend
         run: pnpm run test:coverage

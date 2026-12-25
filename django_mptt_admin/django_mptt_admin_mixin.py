@@ -7,7 +7,7 @@ from django.contrib.admin.options import IS_POPUP_VAR, ModelAdmin, csrf_protect_
 from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
 from django.contrib.admin.utils import quote, unquote
 from django.core.exceptions import BadRequest, PermissionDenied, SuspiciousOperation
-from django.db import transaction
+from django.db import router, transaction
 from django.db.models import QuerySet
 from django.forms import Media
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
@@ -178,9 +178,18 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
         return self.media + tree_media
 
     @csrf_protect_m
-    @transaction.atomic()
     def move_view(self, request: HttpRequest, object_id: str) -> JsonResponse:
+        # Use the database of the model; this is needed for locking the tree
+        with transaction.atomic(using=router.db_for_write(self.model)):
+            return self._move_view(request, object_id)
+
+    def _move_view(self, request: HttpRequest, object_id: str) -> JsonResponse:
         request.current_app = self.admin_site.name
+
+        if request.method == "POST":
+            # Do this before reading the nodes
+            self._lock_tree()
+
         instance = self.get_object(request, unquote(object_id))
 
         if not self.has_change_permission(request, instance):
@@ -192,12 +201,22 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
         if instance is None:
             raise Http404("The node to move doesn't exist")
 
-        target_id = request.POST["target_id"]
-        position = request.POST["position"]
+        target_id = request.POST.get("target_id")
+        position = request.POST.get("position")
+
+        if not target_id:
+            raise BadRequest("Missing target_id")
+
+        if position not in ("before", "after", "inside"):
+            raise BadRequest("Unknown position")
+
         target_instance = self.get_object(request, target_id)
 
         if target_instance is None:
             raise Http404("The target node doesn't exist")
+
+        if not self.has_move_permission(request, instance, position, target_instance):
+            raise PermissionDenied()
 
         try:
             self.do_move(instance, position, target_instance)
@@ -206,6 +225,82 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
             raise BadRequest(str(e)) from e
 
         return JsonResponse({"success": True})
+
+    @csrf_protect_m
+    def changeform_view(
+        self,
+        request: HttpRequest,
+        object_id: str | None = None,
+        form_url: str = "",
+        extra_context: dict[str, Any] | None = None,
+    ) -> HttpResponse:
+        # This is used for both the add page and the change page
+        if request.method != "POST":
+            return super().changeform_view(request, object_id, form_url, extra_context)
+
+        with transaction.atomic(using=router.db_for_write(self.model)):
+            self._lock_tree()
+            return super().changeform_view(request, object_id, form_url, extra_context)
+
+    @csrf_protect_m
+    def delete_view(
+        self, request: HttpRequest, object_id: str, extra_context: dict[str, Any] | None = None
+    ) -> HttpResponse:
+        if request.method != "POST":
+            return super().delete_view(request, object_id, extra_context)
+
+        with transaction.atomic(using=router.db_for_write(self.model)):
+            self._lock_tree()
+            return super().delete_view(request, object_id, extra_context)
+
+    def delete_selected_tree(
+        self, modeladmin: "ModelAdmin[Any]", request: HttpRequest, queryset: QuerySet[Any]
+    ) -> HttpResponse | None:
+        """
+        Override the 'delete selected' action of MPTTModelAdmin to lock the tree.
+        """
+        # Without 'post' this displays the confirmation page
+        if not request.POST.get("post"):
+            return super().delete_selected_tree(modeladmin, request, queryset)  # type: ignore[misc]
+
+        with transaction.atomic(using=router.db_for_write(self.model)):
+            self._lock_tree()
+            return super().delete_selected_tree(modeladmin, request, queryset)  # type: ignore[misc]
+
+    def _lock_tree(self) -> None:
+        """
+        Lock the root nodes until the end of the transaction, so changes to the tree are done one by one.
+
+        A change first reads the positions of the nodes and then updates them. Without the lock, two changes at the
+        same time can corrupt the tree. This does nothing for databases without row locks, such as SQLite.
+        """
+        # Models that inherit from the same tree model share the tree
+        tree_model = self.model._tree_manager.tree_model
+        parent_attr = tree_model._mptt_meta.parent_attr
+
+        root_nodes = tree_model._base_manager.filter(**{f"{parent_attr}__isnull": True})
+
+        # Evaluate the queryset to get the locks; the fixed order prevents deadlocks
+        list(root_nodes.select_for_update().order_by("pk").values_list("pk"))
+
+    def has_move_permission(
+        self, request: HttpRequest, instance: MPTTModel, position: str, target_instance: MPTTModel
+    ) -> bool:
+        """
+        Return True if the user can move the node to this position. The permission to change the node itself is
+        already checked.
+
+        By default, the user must also have permission to change the new parent. This is not needed if the parent
+        stays the same, or if the node becomes a root node.
+        """
+        parent_attr = instance._mptt_meta.parent_attr
+
+        new_parent = target_instance if position == "inside" else getattr(target_instance, parent_attr)
+
+        if new_parent is None or new_parent == getattr(instance, parent_attr):
+            return True
+        else:
+            return self.has_change_permission(request, new_parent)
 
     def do_move(self, instance: MPTTModel, position: str, target_instance: MPTTModel) -> None:
         if position == "before":
@@ -266,11 +361,19 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
 
     def tree_json_view(self, request: HttpRequest) -> JsonResponse:
         request.current_app = self.admin_site.name
+
+        if not self.has_view_or_change_permission(request):
+            raise PermissionDenied()
+
         node_id = request.GET.get("node")
 
         def get_max_level():
             if node_id:
-                node = self.model.objects.get(pk=node_id)
+                node = self.get_object(request, node_id)
+
+                if node is None:
+                    raise Http404("The node doesn't exist")
+
                 return node.level + 1
             else:
                 return self.tree_load_on_demand

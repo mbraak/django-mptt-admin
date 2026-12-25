@@ -67,6 +67,8 @@ class TreeChangeList(ChangeList):
             model=self.model,
             node_id=self.node_id,
             max_level=self.max_level,
+            # The queryset of ModelAdmin.get_queryset; it can restrict the nodes that the user can see
+            queryset=self.root_queryset,
         )
 
         for filter_spec in self.filter_specs:
