@@ -1,6 +1,7 @@
 from django.contrib.auth.models import Permission, User
 from django.test import override_settings
 
+from ..models import Country
 from .base_playwright_testcase import BasePlaywrightTestCase
 
 
@@ -143,6 +144,47 @@ class PlaywrightMoveTestCase(BasePlaywrightCountryTestCase):
 
         page.drag_and_drop("Africa", "Asia")
         page.wait_for_text("move failed")
+
+
+# A node name with HTML must be displayed as text
+class PlaywrightEscapeTestCase(BasePlaywrightCountryTestCase):
+    node_name = '<img src=x onerror="window.xss=true">'
+
+    def setUp(self):
+        Country.objects.filter(name="Asia").update(name=self.node_name)
+        super().setUp()
+
+    def assert_no_html(self):
+        page = self.page.page
+
+        self.assertEqual(page.locator('img[src="x"]').count(), 0)
+        self.assertIsNone(page.evaluate("window.xss ?? null"))
+
+    def test_tree(self):
+        self.assertIn(self.node_name, self.page.node_titles())
+        self.assertEqual(self.page.page.get_by_label(f"Edit {self.node_name}", exact=True).count(), 1)
+        self.assertEqual(self.page.page.get_by_label(f"Add child to {self.node_name}", exact=True).count(), 1)
+        self.assert_no_html()
+
+    def test_escaped_label_with_html(self):
+        # This admin sets autoescape to False and escapes the name with format_html
+        self.page.visit_country_codes_and_names_page()
+
+        self.assertIn(self.node_name, self.page.node_titles())
+        self.assert_no_html()
+
+    def test_drag(self):
+        # The name is also displayed next to the mouse pointer
+        mouse = self.page.page.mouse
+        title = self.page.page.locator("#tree .jqtree-title", has_text=self.node_name)
+        rect = title.bounding_box()
+
+        mouse.move(rect["x"] + 10, rect["y"] + 5)
+        mouse.down()
+        mouse.move(rect["x"] + 20, rect["y"] + 40, steps=5)
+
+        self.assertEqual(self.page.page.locator(".jqtree-dragging").text_content(), self.node_name)
+        self.assert_no_html()
 
 
 # Log in using the login form instead of a session cookie
