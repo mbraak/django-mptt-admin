@@ -1,6 +1,9 @@
 name: Continuous integration
 
-on: [push]
+on:
+  push:
+    branches: [master]
+  pull_request:
 
 permissions: {}
 
@@ -159,3 +162,17 @@ jobs:
           POSTGRES_HOST: localhost
           POSTGRES_PASSWORD: postgres
           POSTGRES_PORT: 5432
+
+  # The required status check for master. The names of the matrix jobs contain the
+  # Django version, so they can't be used as required checks.
+  tests-passed:
+    # Always run, because GitHub treats a skipped required check as passed
+    if: always()
+    needs: [runner-job, oldest-python]
+    runs-on: ubuntu-slim
+    permissions: {}
+
+    steps:
+      - name: Check the test results
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1
