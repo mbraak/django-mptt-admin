@@ -62,6 +62,11 @@ docs = [
     "mkdocs-materialx==10.2.3",
     "properdocs==1.6.7",
 ]
+# Used by the release workflow to build and check the package
+release = [
+    "setuptools==84.2.1",
+    "twine==7.0.0",
+]
 # Installed by default with `uv sync`
 dev = [
     { include-group = "django" },
