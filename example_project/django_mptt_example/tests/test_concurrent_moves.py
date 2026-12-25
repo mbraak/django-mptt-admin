@@ -1,5 +1,4 @@
 from threading import Event, Thread
-from time import sleep
 from unittest import mock
 
 from django.contrib.auth.models import User
@@ -9,71 +8,124 @@ from django.test import Client, TransactionTestCase, skipUnlessDBFeature
 from ..admin import CountryAdmin
 from ..models import Country
 
+BASE_URL = "/django_mptt_example/country/"
 
-# Use TransactionTestCase, because the requests must run in separate transactions
+
+# Change the tree while a move is not committed yet.
+# Use TransactionTestCase, because the requests must run in separate transactions.
 @skipUnlessDBFeature("has_select_for_update")
 class ConcurrentMovesTestCase(TransactionTestCase):
     fixtures = ["countries.json"]
 
-    def test_second_move_waits_for_the_first(self):
-        user = User.objects.create_superuser("admin", "admin@admin.com", "password")
-        africa = Country.objects.get(name="Africa")
-        oceania = Country.objects.get(name="Oceania")
-        netherlands = Country.objects.get(code="NL")
-        japan = Country.objects.get(code="JP")
+    def setUp(self):
+        super().setUp()
 
-        first_has_moved = Event()
-        second_starts_move = Event()
+        self.user = User.objects.create_superuser("admin", "admin@admin.com", "password")
+        self.asia = Country.objects.get(name="Asia")
+        self.europe = Country.objects.get(name="Europe")
+        self.oceania = Country.objects.get(name="Oceania")
+        self.kenya = Country.objects.get(code="KE")
+        self.japan = Country.objects.get(code="JP")
+
+    def post_during_move(self, path, data):
+        """Move Kenya to Europe, which changes the position of Asia. Do the request during this move."""
+        has_moved = Event()
+        request_is_done = Event()
         status_codes = {}
 
         original_do_move = CountryAdmin.do_move
 
         def do_move(model_admin, instance, position, target_instance):
-            if instance == japan:
-                second_starts_move.set()
-
             original_do_move(model_admin, instance, position, target_instance)
 
-            if instance == netherlands:
-                # The first move is not committed yet. Without the lock, the second move now reads the old positions.
-                # With the lock, the second move can't start, so this times out.
-                first_has_moved.set()
+            if instance == self.kenya:
+                # The move is not committed yet. Without the lock, the other request now reads the old positions.
+                has_moved.set()
+                request_is_done.wait(timeout=0.5)
 
-                if second_starts_move.wait(timeout=1):
-                    sleep(0.2)
-
-        def move(client, instance, target):
+        def post(name, client, path, data):
             try:
-                response = client.post(
-                    f"/django_mptt_example/country/{instance.pk}/move/",
-                    {"target_id": target.pk, "position": "inside"},
-                )
-                status_codes[instance.code] = response.status_code
+                status_codes[name] = client.post(BASE_URL + path, data).status_code
             finally:
                 connection.close()
 
-        clients = [Client(), Client()]
-        for client in clients:
-            client.force_login(user)
+        def create_thread(name, path, data):
+            client = Client()
+            client.force_login(self.user)
+            return Thread(target=post, args=(name, client, path, data))
+
+        move_thread = create_thread(
+            "move", f"{self.kenya.pk}/move/", {"target_id": self.europe.pk, "position": "inside"}
+        )
+        request_thread = create_thread("request", path, data)
 
         with mock.patch.object(CountryAdmin, "do_move", do_move):
-            # The first move changes the position of Japan in the tree
-            first = Thread(target=move, args=(clients[0], netherlands, africa))
-            second = Thread(target=move, args=(clients[1], japan, oceania))
+            move_thread.start()
+            self.assertTrue(has_moved.wait(timeout=10))
+            request_thread.start()
 
-            first.start()
-            self.assertTrue(first_has_moved.wait(timeout=10))
-            second.start()
+            request_thread.join()
+            request_is_done.set()
+            move_thread.join()
 
-            first.join()
-            second.join()
+        self.assertEqual(status_codes["move"], 200)
+        self.assertEqual(Country.objects.get(code="KE").parent, self.europe)
+        self.assert_valid_tree()
 
-        self.assertEqual(status_codes, {"NL": 200, "JP": 200})
+        return status_codes["request"]
 
-        self.assertEqual(Country.objects.get(code="NL").parent, africa)
-        self.assertEqual(Country.objects.get(code="JP").parent, oceania)
+    def assert_valid_tree(self):
+        countries = Country.objects.all()
 
-        # The positions in the tree must match the parents
-        for continent in Country.objects.filter(level=1):
+        positions = [position for country in countries for position in (country.lft, country.rght)]
+        self.assertEqual(len(positions), len(set(positions)), "The positions are not unique")
+
+        for continent in countries.filter(level=1):
             with self.subTest(continent=continent.name):
-                self.assertCountEqual(continent.get_descendants(), Country.objects.filter(parent=continent))
+                self.assertCountEqual(continent.get_descendants(), countries.filter(parent=continent))
+
+    def test_move(self):
+        status_code = self.post_during_move(
+            f"{self.japan.pk}/move/", {"target_id": self.oceania.pk, "position": "inside"}
+        )
+
+        self.assertEqual(status_code, 200)
+        self.assertEqual(Country.objects.get(code="JP").parent, self.oceania)
+
+    def test_add(self):
+        status_code = self.post_during_move("add/", {"name": "Atlantis", "parent": self.asia.pk})
+
+        self.assertEqual(status_code, 302)
+        self.assertEqual(Country.objects.get(name="Atlantis").parent, self.asia)
+
+    def test_change_parent(self):
+        status_code = self.post_during_move(
+            f"{self.japan.pk}/change/", {"code": "JP", "name": "Japan", "parent": self.oceania.pk}
+        )
+
+        self.assertEqual(status_code, 302)
+        self.assertEqual(Country.objects.get(code="JP").parent, self.oceania)
+
+    def test_delete(self):
+        status_code = self.post_during_move(f"{self.japan.pk}/delete/", {"post": "yes"})
+
+        self.assertEqual(status_code, 302)
+        self.assertFalse(Country.objects.filter(code="JP").exists())
+
+    def test_delete_selected(self):
+        # This action only corrupts the tree with very specific timing. So, check that it waits for the move.
+        parents_of_kenya = []
+        original_delete = Country.delete
+
+        def delete(country, *args, **kwargs):
+            parents_of_kenya.append(Country.objects.get(code="KE").parent)
+            return original_delete(country, *args, **kwargs)
+
+        with mock.patch.object(Country, "delete", delete):
+            status_code = self.post_during_move(
+                "grid/", {"action": "delete_selected", "_selected_action": [self.japan.pk], "post": "yes"}
+            )
+
+        self.assertEqual(status_code, 302)
+        self.assertFalse(Country.objects.filter(code="JP").exists())
+        self.assertEqual(parents_of_kenya, [self.europe])

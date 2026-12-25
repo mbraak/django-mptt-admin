@@ -226,12 +226,53 @@ class DjangoMpttAdminMixin(_ModelAdminBase):
 
         return JsonResponse({"success": True})
 
+    @csrf_protect_m
+    def changeform_view(
+        self,
+        request: HttpRequest,
+        object_id: str | None = None,
+        form_url: str = "",
+        extra_context: dict[str, Any] | None = None,
+    ) -> HttpResponse:
+        # This is used for both the add page and the change page
+        if request.method != "POST":
+            return super().changeform_view(request, object_id, form_url, extra_context)
+
+        with transaction.atomic(using=router.db_for_write(self.model)):
+            self._lock_tree()
+            return super().changeform_view(request, object_id, form_url, extra_context)
+
+    @csrf_protect_m
+    def delete_view(
+        self, request: HttpRequest, object_id: str, extra_context: dict[str, Any] | None = None
+    ) -> HttpResponse:
+        if request.method != "POST":
+            return super().delete_view(request, object_id, extra_context)
+
+        with transaction.atomic(using=router.db_for_write(self.model)):
+            self._lock_tree()
+            return super().delete_view(request, object_id, extra_context)
+
+    def delete_selected_tree(
+        self, modeladmin: "ModelAdmin[Any]", request: HttpRequest, queryset: QuerySet[Any]
+    ) -> HttpResponse | None:
+        """
+        Override the 'delete selected' action of MPTTModelAdmin to lock the tree.
+        """
+        # Without 'post' this displays the confirmation page
+        if not request.POST.get("post"):
+            return super().delete_selected_tree(modeladmin, request, queryset)  # type: ignore[misc]
+
+        with transaction.atomic(using=router.db_for_write(self.model)):
+            self._lock_tree()
+            return super().delete_selected_tree(modeladmin, request, queryset)  # type: ignore[misc]
+
     def _lock_tree(self) -> None:
         """
-        Lock the root nodes until the end of the transaction, so moves are done one by one.
+        Lock the root nodes until the end of the transaction, so changes to the tree are done one by one.
 
-        A move first reads the positions of the nodes and then updates them. Without the lock, two moves at the same
-        time can corrupt the tree. This does nothing for databases without row locks, such as SQLite.
+        A change first reads the positions of the nodes and then updates them. Without the lock, two changes at the
+        same time can corrupt the tree. This does nothing for databases without row locks, such as SQLite.
         """
         # Models that inherit from the same tree model share the tree
         tree_model = self.model._tree_manager.tree_model
