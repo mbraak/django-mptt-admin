@@ -53,7 +53,7 @@ class CountryAdmin(DjangoMpttAdmin):
     return queryset.filter(name='abc')
 ```
 
-This only filters the tree. To restrict which nodes a user can see or change, override the `get_queryset` method of the model admin. The tree, the grid, and the change page all use that method.
+This only filters the tree. To also restrict the grid, and which nodes a user can open, override the `get_queryset` method of the model admin. The `parent` field on the add page and the change page can still list all nodes, as in the standard Django admin.
 
 **`has_move_permission`**
 
