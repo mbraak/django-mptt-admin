@@ -53,7 +53,7 @@
         "eslint-import-resolver-typescript": "^4.4.6",
         "eslint-plugin-compat": "^7.0.2",
         "eslint-plugin-import-x": "^4.20.4",
-        "eslint-plugin-jest-dom": "^5.12.4",
+        "eslint-plugin-jest-dom": "^5.12.5",
         "eslint-plugin-perfectionist": "^5.14.0",
         "eslint-plugin-testing-library": "^7.16.3",
         "eslint-plugin-unicorn": "^81.0.2",
@@ -61,12 +61,12 @@
         "minimizer-webpack-plugin": "^5.16.2",
         "msw": "^3.0.13",
         "sass": "^2.3.0",
-        "stylelint": "^18.2.0",
+        "stylelint": "^18.3.0",
         "stylelint-config-standard-scss": "^18.0.0",
         "typescript": "^6.0.3",
         "typescript-eslint": "^8.77.0",
         "vitest": "^5.1.2",
-        "webpack": "^5.114.2",
+        "webpack": "^5.114.3",
         "webpack-cli": "^7.3.3"
     },
     "dependencies": {
