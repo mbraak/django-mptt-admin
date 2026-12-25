@@ -93,12 +93,30 @@ class GetTreeFromQuerySetTestCase(TestCase):
 
     def test_node_without_parent_in_queryset(self):
         # The continents are not in the queryset, e.g. because a filter removed them;
-        # the countries can't be attached to the tree, so they are left out
+        # the countries are added to the top of the tree
         queryset = Country.objects.exclude(level=1).order_by("tree_id", "lft")
 
         tree = get_tree_from_queryset(queryset)
 
-        self.assertEqual(tree, [{"name": "root", "id": Country.objects.get(name="root").id}])
+        self.assertEqual([node["id"] for node in tree], [country.id for country in queryset])
+        self.assertEqual(tree[0]["name"], "root")
+        self.assertTrue(all("children" not in node for node in tree))
+
+    def test_nodes_without_parent_before_and_after_other_nodes(self):
+        # Countries without a continent are kept, both before and after the continents in the queryset
+        queryset = get_tree_queryset(Country, include_root=False).exclude(name__in=["Africa", "Europe"])
+
+        tree = get_tree_from_queryset(queryset)
+
+        names = [node["name"] for node in tree]
+        self.assertLess(names.index("Algeria"), names.index("Asia"))
+        self.assertLess(names.index("Asia"), names.index("Netherlands"))
+        self.assertLess(names.index("Netherlands"), names.index("Oceania"))
+
+        # The countries of the other continents are still below their continent
+        self.assertNotIn("Japan", names)
+        asia = tree[names.index("Asia")]
+        self.assertIn("Japan", [node["name"] for node in asia["children"]])
 
 
 class SerializeIdTestCase(TestCase):

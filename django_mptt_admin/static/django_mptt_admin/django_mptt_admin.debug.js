@@ -4659,9 +4659,19 @@ function initTree(treeElement, {
   function getCookie(name) {
     for (const cookie of document.cookie.split("; ")) {
       const separatorIndex = cookie.indexOf("=");
-      const key = cookie.slice(0, separatorIndex);
-      if (key === name) {
-        return decodeURIComponent(cookie.slice(separatorIndex + 1));
+
+      // A cookie without a name doesn't have a separator
+      if (separatorIndex === -1) {
+        continue;
+      }
+      if (cookie.slice(0, separatorIndex) === name) {
+        const value = cookie.slice(separatorIndex + 1);
+        try {
+          return decodeURIComponent(value);
+        } catch {
+          // The value is not URL-encoded
+          return value;
+        }
       }
     }
     return undefined;

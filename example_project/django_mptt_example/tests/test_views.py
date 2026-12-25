@@ -376,6 +376,23 @@ class MoveViewErrorsTestCase(BaseViewTestCase):
 
         self.assertEqual(Country.objects.get(code="BV").parent.name, "Antarctica")
 
+    def test_invalid_move(self):
+        # A node can't be moved to itself or to one of its descendants
+        europe = Country.objects.get(name="Europe")
+        netherlands = Country.objects.get(code="NL")
+
+        for target in (europe, netherlands):
+            for position in ("before", "after", "inside"):
+                with self.subTest(target=target.name, position=position):
+                    self.app.post(
+                        f"/django_mptt_example/country/{europe.id:d}/move/",
+                        params={"target_id": target.id, "position": position},
+                        status=400,
+                    )
+
+        self.assertEqual(Country.objects.get(name="Europe").parent.name, "root")
+        self.assertEqual(Country.objects.get(code="NL").parent.name, "Europe")
+
 
 class CsrfCookieNameTestCase(BaseViewTestCase):
     def get_csrf_cookie_name_attribute(self):
