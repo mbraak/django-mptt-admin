@@ -133,6 +133,23 @@ class QuerysetTestCase(PermissionsTestCase):
         self.assertEqual(len(nodes), 49)
         self.assertNotIn("Netherlands", [node["name"] for node in nodes])
 
+    def test_filter_does_not_show_hidden_nodes(self):
+        [europe] = self.client.get(f"{BASE_URL}tree_json/?continent=Europe").json()
+        self.assertEqual(europe["name"], "Europe")
+
+        nodes = self.client.get(f"{BASE_URL}tree_json/?continent=Europe&node={self.europe.pk}").json()
+        self.assertEqual(len(nodes), 49)
+        self.assertNotIn("Netherlands", [node["name"] for node in nodes])
+
+    def test_filter_on_hidden_node(self):
+        self.assertEqual(self.client.get(f"{BASE_URL}tree_json/?continent=Oceania").json(), [])
+
+    def test_filter_choices(self):
+        response = self.client.get(BASE_URL)
+
+        self.assertContains(response, "?continent=Europe")
+        self.assertNotContains(response, "Oceania")
+
     def test_load_hidden_node(self):
         response = self.client.get(f"{BASE_URL}tree_json/?node={self.oceania.pk}")
 

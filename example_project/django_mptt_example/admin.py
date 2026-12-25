@@ -11,7 +11,8 @@ class ContinentFilter(admin.SimpleListFilter):
     parameter_name = "continent"
 
     def lookups(self, request, model_admin):
-        continents = Country.objects.filter(level=1).order_by("name")
+        # Use the queryset of the model admin, so the filter only shows continents that the user can see
+        continents = model_admin.get_queryset(request).filter(level=1).order_by("name")
 
         return [(c.name, c.name) for c in continents]
 
@@ -23,7 +24,9 @@ class ContinentFilter(admin.SimpleListFilter):
         else:
             continent = Country.objects.get(name=value, level=1)
 
-            return continent.get_descendants(include_self=True)
+            # Narrow the given queryset. Don't return a new queryset, because that ignores the restrictions of
+            # the model admin, such as get_queryset.
+            return queryset.filter(pk__in=continent.get_descendants(include_self=True))
 
 
 class CountryAdmin(DjangoMpttAdmin):

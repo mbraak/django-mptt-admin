@@ -114,9 +114,15 @@ class FilterTestCase(BaseViewTestCase):
         self.assertEqual(len(json_data), 1)
         root = json_data[0]
         self.assertEqual(root["name"], "Europe")
-        self.assertEqual(len(root["children"]), 50)
 
-        country_node = root["children"][0]
+        # The countries are loaded on demand, with the same filter
+        self.assertTrue(root["load_on_demand"])
+        countries = self.app.get(
+            f"/django_mptt_example/country/tree_json/?continent=Europe&selected_node=2&node={root['id']}"
+        ).json
+        self.assertEqual(len(countries), 50)
+
+        country_node = countries[0]
 
         expected_changelist_filters = "continent%3DEurope"
         node_id = country_node["id"]
@@ -127,8 +133,9 @@ class FilterTestCase(BaseViewTestCase):
         )
 
     def test_save_node_keeps_filter(self):
-        json_data = self.app.get("/django_mptt_example/country/tree_json/?continent=Europe").json
-        country_node = json_data[0]["children"][0]
+        europe = Country.objects.get(name="Europe")
+        json_data = self.app.get(f"/django_mptt_example/country/tree_json/?continent=Europe&node={europe.id}").json
+        country_node = json_data[0]
 
         # Edit the node and save it; this returns to the tree with the same filter
         change_page = self.app.get(country_node["url"])
