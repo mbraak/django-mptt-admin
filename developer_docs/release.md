@@ -84,7 +84,7 @@ translations in `django_mptt_admin/locale` are included. The coverage
 instrumented bundle (`django_mptt_admin.coverage.js`) is excluded because it is
 only used by the test suite.
 
-To check the contents of a build locally:
+To check the contents of a build locally, run these commands:
 
 ```sh
 uv build
