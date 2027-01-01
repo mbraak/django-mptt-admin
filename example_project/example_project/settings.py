@@ -76,7 +76,8 @@ TEMPLATES = [
     },
 ]
 
-ALLOWED_HOSTS = ["*"]
+# Only allow local requests, because AutoLoginMiddleware logs in every visitor as a superuser
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 
 if "COVERAGE" in os.environ:
     DJANGO_MPTT_ADMIN_COVERAGE_JS = True

@@ -65,14 +65,18 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.13.17"
           python-version: "3.12"
           # No caches in the release job, so a poisoned cache cannot end up in the package
           enable-cache: false
 
       - name: Build python package
+        # Use the versions of setuptools and twine from uv.lock, instead of downloading
+        # the latest versions during the release
         run: |
-          uv build
-          uvx twine check --strict dist/*
+          uv sync --locked --only-group release
+          uv build --no-build-isolation
+          uv run --no-sync twine check --strict dist/*
 
       - name: Upload package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

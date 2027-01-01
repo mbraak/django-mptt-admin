@@ -36,11 +36,14 @@ The release requires a trusted publisher setup on pypi.org.
    - The Django matrix in `.github/workflows/ci.yml` and `tox.ini`
    - The `django` dependency group in `pyproject.toml` (the version used for
      local development), followed by `uv lock`
-5. Commit (including `uv.lock`) and push to `master`, and wait for CI to pass.
-6. Tag the commit and push the tag. The tag must be exactly the version
+5. Commit the changes (including `uv.lock`) on a new branch and create a pull
+   request. Merge it when CI passes.
+6. Update your local `master`, then tag the merged commit and push the tag. The tag must be exactly the version
    number, without a `v` prefix:
 
    ```sh
+   git switch master
+   git pull
    git tag 2.10.1
    git push origin 2.10.1
    ```
@@ -54,7 +57,7 @@ The release requires a trusted publisher setup on pypi.org.
 
 The documentation site is deployed separately from `master` by the
 `Publish docs via GitHub Pages` workflow, so the changelog appears online once
-you push step 5.
+you merge the pull request of step 5.
 
 ## Dry run
 
